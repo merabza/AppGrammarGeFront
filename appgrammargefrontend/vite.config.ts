@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -21,5 +22,9 @@ export default defineConfig({
             "/signin-oidc": toHost,
             "/signout-callback-oidc": toHost,
         },
+    },
+    test: {
+        environment: "jsdom",
+        setupFiles: ["./src/setupTests.ts"],
     },
 });

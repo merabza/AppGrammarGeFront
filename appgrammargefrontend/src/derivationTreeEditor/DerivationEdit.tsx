@@ -648,8 +648,8 @@ const DerivationEdit: FC = () => {
             value={frm.derivationBranch.classifierId}
             dataMember={classifiers}
             firstItem={{ id: 0, name: "არცერთი" }}
-            valueMember="clfId"
-            displayMember="clfName"
+            valueMember="id"
+            displayMember="name"
             sortByDisplayMember={true}
             getError={getError}
             firstItemIsSelectable
@@ -662,8 +662,8 @@ const DerivationEdit: FC = () => {
             value={frm.derivationBranch.derivationFormulaId}
             dataMember={derivationFormulasQuery}
             firstItem={{ id: 0, name: "აირჩიე დერივაციის მოდელი" }}
-            valueMember="dfId"
-            displayMember="dfName"
+            valueMember="id"
+            displayMember="name"
             sortByDisplayMember={true}
             getError={getError}
             onChangeValue={(_, value) => {
