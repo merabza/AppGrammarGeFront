@@ -57,7 +57,7 @@ export const derivationBranchDataSchema = yup.object().shape({
                 .number()
                 .integer()
                 .positive(
-                    "გამოყოფილ უჯრაში ფონეტიკderivationBranchForEditური ცვლილება არჩეული უნდა იყოს"
+                    "გამოყოფილ უჯრაში ფონეტიკური ცვლილება არჩეული უნდა იყოს"
                 )
                 .default(0)
                 .required()

@@ -665,6 +665,18 @@ describe("DerivationEdit", () => {
             expect(lastSaved().basePhoneticsCombDetails).toEqual([3]);
         });
 
+        it("asks to choose the phonetics change of an empty result combo", async () => {
+            renderEditor("/derivEdit", loaded());
+            await userEvent.setup().selectOptions(modelSelect(), "82");
+
+            act(() => multiCombProps().onPlusButtonClick());
+
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /^გამოყოფილ უჯრაში ფონეტიკური ცვლილება არჩეული უნდა იყოს$/
+            );
+            expect(screen.getByRole("button", { name: "შექმნა" })).toBeDisabled();
+        });
+
         it.each([
             ["999", "FormulaNotFound", "ფორმულა ვერ მოიძებნა"],
             ["8", "DerivationTypeNotFound", "დერივაციის ტიპი ვერ მოიძებნა"],
