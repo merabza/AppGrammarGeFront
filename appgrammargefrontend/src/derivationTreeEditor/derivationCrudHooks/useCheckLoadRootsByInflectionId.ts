@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useAppDispatch, useAppSelector } from "../../appcarcass/redux/hooks";
 import { useLazyGetRootByInflectionIdQuery } from "../../redux/api/rootsApi";
-import { setRootLoading } from "../../redux/slices/rootsSlice";
+import { setRootById, setRootLoading } from "../../redux/slices/rootsSlice";
 import {
     getInflectionByIdFromStore,
     haveInflectionPredRoots,
@@ -31,7 +31,15 @@ export function useCheckLoadRootsByInflectionId(): [
                     !haveInflectionPredRoots(rootsRepo, inflection)
                 ) {
                     dispatch(setRootLoading(true));
-                    getRootByInflectionId(dbrId);
+                    const result = await getRootByInflectionId(dbrId);
+                    result.data?.forEach((rootData) =>
+                        dispatch(
+                            setRootById({
+                                rootId: rootData.root.rootId,
+                                data: rootData,
+                            })
+                        )
+                    );
                     dispatch(setRootLoading(false));
                 }
             }

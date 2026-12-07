@@ -41,6 +41,7 @@ export interface TestStoreOptions {
     derivationFormulas?: DerivationFormula[];
     derivationBranchForEdit?: DerivationBranchData | null;
     rootLoading?: boolean;
+    rootsRepo?: TestRootState["rootsState"]["rootsRepo"];
 }
 
 export function createTestStore(options: TestStoreOptions = {}) {
@@ -66,7 +67,11 @@ export function createTestStore(options: TestStoreOptions = {}) {
                 derivationBranchForEdit: options.derivationBranchForEdit ?? null,
             },
             modelDataState: { ...initial.modelDataState, derivationFormulas: options.derivationFormulas ?? [] },
-            rootsState: { ...initial.rootsState, rootLoading: options.rootLoading ?? false },
+            rootsState: {
+                ...initial.rootsState,
+                rootLoading: options.rootLoading ?? false,
+                rootsRepo: options.rootsRepo ?? {},
+            },
         },
         middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false }),
     });

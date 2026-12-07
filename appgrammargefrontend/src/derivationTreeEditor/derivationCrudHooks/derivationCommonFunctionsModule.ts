@@ -198,6 +198,21 @@ export function funPredRoots(
     return arrayUnique(([] as number[]).concat(...r2));
 }
 
+//ფლექსიის წინაპარი დერივაციების ძირები
+export function funInflectionPredRoots(
+    inflection: VerbInflectionRedModel | NounInflectionRedModel | null,
+    rootsRepo: { [key: number]: RootFullModel }
+): number[] {
+    if (!inflection) return [] as number[];
+    const r2 = inflection.inflectionPredecessors.map((itm) =>
+        funPredRoots(
+            getBranchByIdFromStore(rootsRepo, itm.parentBranchId),
+            rootsRepo
+        )
+    );
+    return arrayUnique(([] as number[]).concat(...r2));
+}
+
 function arrayUnique(array: number[]): number[] {
     var a = array.concat();
     for (var i = 0; i < a.length; ++i) {

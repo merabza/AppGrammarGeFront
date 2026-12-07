@@ -40,6 +40,7 @@ import { useClearTablesFromRepo } from "../appcarcass/masterdata/masterDataHooks
 import { createFormulaFormData } from "./FormulasModule";
 import { useLazyGetOneInflectionByIdQuery } from "../redux/api/inflectionCrudApi";
 import { useCheckLoadRootsByInflectionId } from "./derivationCrudHooks/useCheckLoadRootsByInflectionId";
+import { useClearRootsByInflection } from "./derivationCrudHooks/useClearRootsByInflection";
 import WaitPage from "../appcarcass/common/WaitPage";
 import { useCreateOrUpdateInflection } from "./derivationCrudHooks/useCreateOrUpdateInflection";
 import EditorHeader from "../appcarcass/editorParts/EditorHeader";
@@ -169,6 +170,7 @@ const InflectionEdit: FC = () => {
 
   const [checkLoadLookupTables] = useCheckLoadLookupTables();
   const [clearTables] = useClearTablesFromRepo();
+  const [clearRootsByInflection] = useClearRootsByInflection();
 
   const [checkLoadMdTables] = useCheckLoadMdTables();
 
@@ -225,6 +227,7 @@ const InflectionEdit: FC = () => {
     dispatch(clearMemo());
     clearTables(null, tableNamesForLoad);
     if (currentRootId) dispatch(clearRoot(currentRootId));
+    if (curInfIdVal) clearRootsByInflection(curInfIdVal);
     dispatch(clearForConfirmRootsPagesMemo());
   }
 

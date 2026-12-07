@@ -252,7 +252,7 @@ export const rootsApi = createApi({
             },
         }),
         //////////////////////////////////////////////////////
-        getRootByDerivBranchId: builder.query<RootFullModel, number>({
+        getRootByDerivBranchId: builder.query<RootFullModel[], number>({
             query(derivBranchId) {
                 return {
                     url: `/roots/getrootsbyderivationbranchid/${derivBranchId}`,
@@ -267,7 +267,7 @@ export const rootsApi = createApi({
             },
         }),
         //////////////////////////////////////////////////////
-        getRootByInflectionId: builder.query<RootFullModel, number>({
+        getRootByInflectionId: builder.query<RootFullModel[], number>({
             query(inflectionId) {
                 return {
                     url: `/roots/getrootsbyinflectionid/${inflectionId}`,
@@ -283,7 +283,7 @@ export const rootsApi = createApi({
         }),
         //////////////////////////////////////////////////////
         getRootByInflectionVerbCompositionId: builder.query<
-            RootFullModel,
+            RootFullModel[],
             number
         >({
             query(inflectionVerbCompositionId) {

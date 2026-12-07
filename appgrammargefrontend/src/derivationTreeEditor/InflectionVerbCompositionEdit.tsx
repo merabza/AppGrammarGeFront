@@ -22,6 +22,7 @@ import {
 import { useClearTablesFromRepo } from "../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo";
 import { useLazyGetOneInflectionVerbCompositionByIdQuery } from "../redux/api/inflectionVerbCompositionCrudApi";
 import { useCheckLoadRootsByInflectionVerbCompositionId } from "./derivationCrudHooks/useCheckLoadRootsByInflectionVerbCompositionId";
+import { useClearRootsByInflectionVerbComposition } from "./derivationCrudHooks/useClearRootsByInflectionVerbComposition";
 import WaitPage from "../appcarcass/common/WaitPage";
 import { useCreateOrUpdateInflectionVerbComposition } from "./derivationCrudHooks/useCreateOrUpdateInflectionVerbComposition";
 import EditorHeader from "../appcarcass/editorParts/EditorHeader";
@@ -108,6 +109,8 @@ const InflectionVerbCompositionEdit: FC = () => {
     );
 
     const [clearTables] = useClearTablesFromRepo();
+    const [clearRootsByInflectionVerbComposition] =
+        useClearRootsByInflectionVerbComposition();
 
     const { user } = useAppSelector((state) => state.userState);
 
@@ -146,6 +149,7 @@ const InflectionVerbCompositionEdit: FC = () => {
         dispatch(clearMemo());
         clearTables(null, tableNamesForLoad);
         if (currentRootId) dispatch(clearRoot(currentRootId));
+        if (curIvcIdVal) clearRootsByInflectionVerbComposition(curIvcIdVal);
         dispatch(clearForConfirmRootsPagesMemo());
     }
 

@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useAppDispatch, useAppSelector } from "../../appcarcass/redux/hooks";
 import { useLazyGetRootByDerivBranchIdQuery } from "../../redux/api/rootsApi";
-import { setRootLoading } from "../../redux/slices/rootsSlice";
+import { setRootById, setRootLoading } from "../../redux/slices/rootsSlice";
 import {
     getBranchByIdFromStore,
     havePredRoots,
@@ -24,7 +24,15 @@ export function useCheckLoadRootsByBranchId(): [fnCheckLoadRootsByBranchId] {
                 const branch = getBranchByIdFromStore(rootsRepo, dbrId);
                 if (!branch || !havePredRoots(rootsRepo, branch)) {
                     dispatch(setRootLoading(true));
-                    getRootByDerivBranchId(dbrId);
+                    const result = await getRootByDerivBranchId(dbrId);
+                    result.data?.forEach((rootData) =>
+                        dispatch(
+                            setRootById({
+                                rootId: rootData.root.rootId,
+                                data: rootData,
+                            })
+                        )
+                    );
                     dispatch(setRootLoading(false));
                 }
             }

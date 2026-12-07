@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useAppDispatch, useAppSelector } from "../../appcarcass/redux/hooks";
 import { useLazyGetRootByInflectionVerbCompositionIdQuery } from "../../redux/api/rootsApi";
-import { setRootLoading } from "../../redux/slices/rootsSlice";
+import { setRootById, setRootLoading } from "../../redux/slices/rootsSlice";
 import {
     getInflectionVerbCompositionByIdFromStore,
     haveInflectionVerbCompositionPredRoots,
@@ -36,7 +36,17 @@ export function useCheckLoadRootsByInflectionVerbCompositionId(): [
                     )
                 ) {
                     dispatch(setRootLoading(true));
-                    getRootByInflectionVerbCompositionId(dbrId);
+                    const result = await getRootByInflectionVerbCompositionId(
+                        dbrId
+                    );
+                    result.data?.forEach((rootData) =>
+                        dispatch(
+                            setRootById({
+                                rootId: rootData.root.rootId,
+                                data: rootData,
+                            })
+                        )
+                    );
                     dispatch(setRootLoading(false));
                 }
             }
