@@ -295,7 +295,7 @@ const NounParadigmFormulaEdit: FC = () => {
       //console.log("NounParadigmFormulaEdit useEffect after clearToDefaults frm=", frm);
     }
 
-    //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშIნ გაგრეძელებას აზრი არ აქვს
+    //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
     if (
       mdWorkingOnLoad ||
       Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||

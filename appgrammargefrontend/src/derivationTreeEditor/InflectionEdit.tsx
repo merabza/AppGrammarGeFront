@@ -255,7 +255,7 @@ const InflectionEdit: FC = () => {
 
   const setVerbType = useCallback(
     (curForm: InflectionData, newVerbTypeId: number) => {
-      // //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრეძელებას აზრი არ აქვს
+      // //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
       if (
         !verbTypes ||
         !personVariabilityTypes ||
@@ -341,7 +341,7 @@ const InflectionEdit: FC = () => {
       //   morphemeRangesByInflectionBlocks,
       // });
 
-      //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშiინ გაგრეძელებას აზრი არ აქვს
+      //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
       if (
         !inflectionBlocks ||
         !inflectionTypes ||

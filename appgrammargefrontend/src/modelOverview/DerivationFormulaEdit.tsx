@@ -169,7 +169,7 @@ const DerivationFormulaEdit: FC = () => {
       curForm: DerivationFormulaFormData,
       newDerivationTypeId: number
     ): DerivationFormulaFormData | undefined => {
-      //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშIნ გაგრეძელებას აზრი არ აქვს
+      //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
       if (
         !derivationTypes ||
         !morphemeRanges ||
