@@ -215,7 +215,7 @@ const InflectionVerbCompositionEdit: FC = () => {
         //ან თუ ჩატვირთვა კი დასრულდა, მაგრამ ჩატვირთულიობიექტი მაინც შევამოწმოთ
         if (
             loadingInflectionVerbComposition ||
-            !fromParamsInfId ||
+            !fromParamsIvcId ||
             !inflectionVerbCompositionForEdit ||
             mdWorkingOnLoad ||
             Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||

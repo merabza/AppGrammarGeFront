@@ -8,8 +8,10 @@ import userReducer from "../appcarcass/redux/slices/userSlice";
 import type { IAppUser } from "../appcarcass/redux/types/authenticationTypes";
 import type { ILookup } from "../appcarcass/redux/types/masterdataTypes";
 import type { DerivationBranchData } from "../derivationTreeEditor/TypesAndSchemas/DerivationBranchDataTypeAndSchema";
+import type { InflectionVerbCompositionData } from "../derivationTreeEditor/TypesAndSchemas/InflectionVerbCompositionDataTypeAndSchema";
 import type { DerivationFormula } from "../masterData/mdTypes";
 import derivationCrudReducer from "../redux/slices/derivationCrudSlice";
+import inflectionVerbCompositionCrudReducer from "../redux/slices/inflectionVerbCompositionCrudSlice";
 import modelDataReducer from "../redux/slices/modelDataSlice";
 import rootsReducer from "../redux/slices/rootsSlice";
 
@@ -20,6 +22,7 @@ const rootReducer = combineReducers({
     masterDataState: masterDataReducer,
     userState: userReducer,
     derivationCrudState: derivationCrudReducer,
+    inflectionVerbCompositionCrudState: inflectionVerbCompositionCrudReducer,
     modelDataState: modelDataReducer,
     rootsState: rootsReducer,
 });
@@ -40,6 +43,7 @@ export interface TestStoreOptions {
     alerts?: TestRootState["alertState"]["alert"];
     derivationFormulas?: DerivationFormula[];
     derivationBranchForEdit?: DerivationBranchData | null;
+    inflectionVerbCompositionForEdit?: InflectionVerbCompositionData | null;
     rootLoading?: boolean;
     rootsRepo?: TestRootState["rootsState"]["rootsRepo"];
 }
@@ -65,6 +69,10 @@ export function createTestStore(options: TestStoreOptions = {}) {
             derivationCrudState: {
                 ...initial.derivationCrudState,
                 derivationBranchForEdit: options.derivationBranchForEdit ?? null,
+            },
+            inflectionVerbCompositionCrudState: {
+                ...initial.inflectionVerbCompositionCrudState,
+                inflectionVerbCompositionForEdit: options.inflectionVerbCompositionForEdit ?? null,
             },
             modelDataState: { ...initial.modelDataState, derivationFormulas: options.derivationFormulas ?? [] },
             rootsState: {
