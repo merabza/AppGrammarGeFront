@@ -380,13 +380,15 @@ const DerivationEdit: FC = () => {
 
       return newFormWithMorphemes;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       derivationTypes,
       morphemeGroups,
       morphemeRanges,
       morphemesQuery,
       morphemeRangesByDerivationTypes,
+      derivationFormulas,
+      copyMorphemsToMainData,
+      dispatch,
       curMorphemes,
       curRanges,
     ]

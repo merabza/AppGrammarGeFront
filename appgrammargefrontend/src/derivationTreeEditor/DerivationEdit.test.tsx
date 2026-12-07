@@ -19,7 +19,7 @@ import type {
     MorphemeRangeByDerivationType,
     PhoneticsChangeQueryModel,
 } from "../masterData/mdTypes";
-import { setDeleteFailureDerivation } from "../redux/slices/derivationCrudSlice";
+import { setDeleteFailureDerivation, setDerivationBranchForEdit } from "../redux/slices/derivationCrudSlice";
 import { setDerivationFormulas } from "../redux/slices/modelDataSlice";
 import { clearForConfirmRootsPagesMemo, clearMemo } from "../redux/slices/rootsSlice";
 import { createTestStore, type TestStore, type TestStoreOptions } from "../testUtils/testStore";
@@ -509,6 +509,17 @@ describe("DerivationEdit", () => {
             expect(screen.getByRole("button", { name: "შექმნა" })).toBeEnabled();
         });
 
+        it("finds the chosen model when the formulas arrive after the tables", async () => {
+            const { store } = renderEditor("/derivEdit", { user: creator, lookups, tables });
+            act(() => store.dispatch(setDerivationFormulas(derivationFormulas)));
+
+            await userEvent.setup().selectOptions(modelSelect(), "82");
+
+            expect(screen.queryByText("ფორმულა ვერ მოიძებნა")).not.toBeInTheDocument();
+            expect(basesProps().ranges.map((r) => r.mrId)).toEqual([11, 10, 12]);
+            expect(basesProps().morphemes).toEqual([0, 100, 122]);
+        });
+
         it("offers the phonetics changes of the result without the type-only ones", async () => {
             renderEditor("/derivEdit", loaded());
 
@@ -750,6 +761,19 @@ describe("DerivationEdit", () => {
             expect(modelSelect()).toHaveValue("82");
             expect(basesProps().morphemes).toEqual([112, 100, 122]);
             expect(basesProps().autoPhonetics).toBe(true);
+        });
+
+        // the order seen on prod: the tables, then the formulas, then the derivation
+        it("shows the loaded derivation when its formulas arrive after the tables", () => {
+            const { store } = renderEditor("/derivEdit/80/7", { user: creator, lookups, tables });
+
+            act(() => store.dispatch(setDerivationFormulas(derivationFormulas)));
+            act(() => store.dispatch(setDerivationBranchForEdit(existing())));
+
+            expect(screen.queryByText("ფორმულა ვერ მოიძებნა")).not.toBeInTheDocument();
+            expect(modelSelect()).toHaveValue("82");
+            expect(basesProps().ranges.map((r) => r.mrId)).toEqual([11, 10, 12]);
+            expect(basesProps().morphemes).toEqual([112, 100, 122]);
         });
 
         it("saves the changes with the ids of the derivation and the root", async () => {
