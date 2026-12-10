@@ -356,7 +356,8 @@ const InflectionVerbCompositionEdit: FC = () => {
                     {/* {alertMessage && <Alert variant={alertType}>{alertMessage}</Alert>} */}
                     <Form onSubmit={handleSubmit}>
                         <EditorHeader
-                            curIdVal={curDbrIdVal}
+                            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+                            curIdVal={curIvcIdVal || undefined}
                             EditorName="ზმნური კომპოზიცია"
                             EditorNameGenitive="ზმნური კომპოზიციის"
                             EditedObjectName={
@@ -385,7 +386,8 @@ const InflectionVerbCompositionEdit: FC = () => {
                             allowDelete={allowEditAndDelete}
                         />
 
-                        {userHasConfirmRight &&
+                        {!!curIvcIdVal &&
+                            userHasConfirmRight &&
                             frm.inflectionVerbComposition.recordStatusId !==
                                 undefined && (
                                 <StatusConfirmRejectPart

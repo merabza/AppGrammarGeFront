@@ -402,7 +402,8 @@ const DerivationFormulaEdit: FC = () => {
         <AlertMessages alertKind={EAlertKind.ClientRunTime} />
         <Form onSubmit={handleSubmit}>
           <EditorHeader
-            curIdVal={curDfIdVal}
+            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+            curIdVal={curDfIdVal || undefined}
             EditorName="დერივაციის ფორმულა"
             EditorNameGenitive="დერივაციის ფორმულის"
             EditedObjectName={

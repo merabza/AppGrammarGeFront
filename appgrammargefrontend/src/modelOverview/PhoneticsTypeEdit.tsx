@@ -240,7 +240,8 @@ const PhoneticsTypeEdit: FC = () => {
         <AlertMessages alertKind={EAlertKind.ClientRunTime} />
         <Form onSubmit={handleSubmit}>
           <EditorHeader
-            curIdVal={curPhtIdVal}
+            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+            curIdVal={curPhtIdVal || undefined}
             EditorName="ფონეტიკური ტიპი"
             EditorNameGenitive="ფონეტიკური ტიპის"
             EditedObjectName={

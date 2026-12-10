@@ -324,7 +324,8 @@ const RootEdit: FC = () => {
                 <AlertMessages alertKind={EAlertKind.ApiMutation} />
                 <Form onSubmit={handleSubmit}>
                     <EditorHeader
-                        curIdVal={curRootIdVal}
+                        //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+                        curIdVal={curRootIdVal || undefined}
                         EditorName="ძირი"
                         EditorNameGenitive="ძირის"
                         EditedObjectName={rootResultName}
@@ -342,7 +343,8 @@ const RootEdit: FC = () => {
                         allowDelete={allowEditAndDelete}
                     />
 
-                    {userHasConfirmRight &&
+                    {!!curRootIdVal &&
+                        userHasConfirmRight &&
                         frm.root.recordStatusId !== undefined && (
                             <StatusConfirmRejectPart
                                 recordStatusId={frm.root.recordStatusId}

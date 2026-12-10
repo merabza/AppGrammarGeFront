@@ -594,7 +594,8 @@ const DerivationEdit: FC = () => {
         <AlertMessages alertKind={EAlertKind.ClientRunTime} />
         <Form onSubmit={handleSubmit}>
           <EditorHeader
-            curIdVal={curDbrIdVal}
+            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+            curIdVal={curDbrIdVal || undefined}
             EditorName="დერივაცია"
             EditorNameGenitive="დერივაციის"
             EditedObjectName={derivationBranchResultName}
@@ -610,7 +611,8 @@ const DerivationEdit: FC = () => {
             allowDelete={allowEditAndDelete}
           />
 
-          {userHasConfirmRight &&
+          {!!curDbrIdVal &&
+            userHasConfirmRight &&
             frm.derivationBranch.recordStatusId !== undefined &&
             frm.derivationBranch.recordStatusId !== 2 && (
               <StatusConfirmRejectPart

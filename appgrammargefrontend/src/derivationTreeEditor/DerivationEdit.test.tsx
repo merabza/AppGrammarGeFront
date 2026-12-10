@@ -431,13 +431,28 @@ describe("DerivationEdit", () => {
         it("shows an empty derivation editor", () => {
             renderEditor("/derivEdit", loaded());
 
-            expect(screen.getByRole("heading", { name: "დერივაციის რედაქტორი" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "იქმნება ახალი დერივაცია" })).toBeInTheDocument();
             expect(screen.getByLabelText("შედეგი")).toHaveValue("");
             expect(screen.getByText("მთავარი პარამეტრები")).toBeInTheDocument();
             expect(modelSelect()).toHaveValue("0");
             expect(classifierSelect()).toHaveValue("0");
             expect(mocks.getOneDerivationBranchById).not.toHaveBeenCalled();
             expect(mocks.checkLoadRootsByBranchId).not.toHaveBeenCalled();
+        });
+
+        // seen on prod on 2026-12-10: a new derivation had the delete button and the confirmation buttons
+        it.each([
+            ["a user", creator],
+            ["a confirmer", confirmer],
+        ])("offers %s neither deleting nor confirming", (_, user) => {
+            renderEditor("/derivEdit", loaded({ user }));
+
+            expect(screen.queryByRole("heading", { name: "დერივაციის რედაქტორი" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "ამ დერივაციის წაშლა" })).not.toBeInTheDocument();
+            expect(screen.queryByLabelText("სტატუსი")).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "დადასტურება" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "მთლიანი უარყოფა" })).not.toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "შექმნა" })).toBeInTheDocument();
         });
 
         it("lists the classifiers by name after 'არცერთი'", () => {
@@ -831,6 +846,18 @@ describe("DerivationEdit", () => {
 
             expect(modelSelect()).toHaveValue("0");
             expect(screen.getByLabelText("შედეგი")).toHaveValue("");
+        });
+
+        it("drops the delete button and the confirmation when the address moves to a new derivation", async () => {
+            renderEditor("/derivEdit/80/7", loaded({ user: confirmer, derivationBranchForEdit: existing({ creator: "nino" }) }));
+            expect(screen.getByRole("button", { name: "ამ დერივაციის წაშლა" })).toBeInTheDocument();
+            expect(screen.getByLabelText("სტატუსი")).toHaveValue("ახალი");
+
+            await userEvent.setup().click(screen.getByRole("button", { name: "გადასვლა /derivEdit" }));
+
+            expect(screen.getByRole("heading", { name: "იქმნება ახალი დერივაცია" })).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "ამ დერივაციის წაშლა" })).not.toBeInTheDocument();
+            expect(screen.queryByLabelText("სტატუსი")).not.toBeInTheDocument();
         });
 
         it("loads the other derivation when the address moves to it", async () => {

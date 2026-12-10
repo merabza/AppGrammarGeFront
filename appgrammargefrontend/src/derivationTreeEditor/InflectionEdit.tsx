@@ -792,7 +792,8 @@ const InflectionEdit: FC = () => {
           <AlertMessages alertKind={EAlertKind.ClientRunTime} />
           <Form onSubmit={handleSubmit}>
             <EditorHeader
-              curIdVal={curDbrIdVal}
+              //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+              curIdVal={curInfIdVal || undefined}
               EditorName="ფლექსია"
               EditorNameGenitive="ფლექსიის"
               EditedObjectName={inflectionResultName}
@@ -808,7 +809,8 @@ const InflectionEdit: FC = () => {
               allowDelete={allowEditAndDelete}
             />
 
-            {userHasConfirmRight &&
+            {!!curInfIdVal &&
+              userHasConfirmRight &&
               frm.inflection.recordStatusId !== undefined && (
                 <StatusConfirmRejectPart
                   recordStatusId={frm.inflection.recordStatusId}

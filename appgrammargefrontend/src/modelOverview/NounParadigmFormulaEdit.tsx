@@ -426,7 +426,8 @@ const NounParadigmFormulaEdit: FC = () => {
         <AlertMessages alertKind={EAlertKind.ClientRunTime} />
         <Form onSubmit={handleSubmit}>
           <EditorHeader
-            curIdVal={curFormulaIdVal}
+            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+            curIdVal={curFormulaIdVal || undefined}
             EditorName="სახელის პარადიგმის ფორმულა"
             EditorNameGenitive="სახელის პარადიგმის ფორმულის"
             EditedObjectName={

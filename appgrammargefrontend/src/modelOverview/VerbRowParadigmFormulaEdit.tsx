@@ -434,7 +434,8 @@ const VerbRowParadigmFormulaEdit: FC = () => {
         <AlertMessages alertKind={EAlertKind.ClientRunTime} />
         <Form onSubmit={handleSubmit}>
           <EditorHeader
-            curIdVal={curFormulaIdVal}
+            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+            curIdVal={curFormulaIdVal || undefined}
             EditorName="ზმნის მწკრივის პარადიგმის ფორმულა"
             EditorNameGenitive="ზმნის მწკრივის პარადიგმის ფორმულის"
             EditedObjectName={

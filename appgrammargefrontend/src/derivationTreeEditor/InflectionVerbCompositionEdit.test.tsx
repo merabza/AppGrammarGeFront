@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestStore } from "../testUtils/testStore";
+import { createTestStore, type TestStoreOptions } from "../testUtils/testStore";
 import InflectionVerbCompositionEdit from "./InflectionVerbCompositionEdit";
 import type InflectionVerbCompositionPredecessors from "./InflectionVerbCompositionPredecessors";
 import type { InflectionVerbCompositionData } from "./TypesAndSchemas/InflectionVerbCompositionDataTypeAndSchema";
@@ -74,9 +74,12 @@ const composition = {
 
 const editor = <InflectionVerbCompositionEdit />;
 
-function renderEditor(path: string) {
+// the creator of composition 56, with the confirm right
+const confirmer = { userName: "tester", appClaims: ["Confirm"] };
+
+function renderEditor(path: string, user: TestStoreOptions["user"] = { userName: "tester" }) {
     const store = createTestStore({
-        user: { userName: "tester" },
+        user,
         tables: { MorphemeRanges: [], Classifiers: [] },
         inflectionVerbCompositionForEdit: composition,
     });
@@ -88,6 +91,7 @@ function renderEditor(path: string) {
                     <Route path="/inflVerbCompEdit/:ivcId/:infId/:dbrId" element={editor} />
                     <Route path="/inflVerbCompEdit/:ivcId/:infId" element={editor} />
                     <Route path="/inflVerbCompEdit/:ivcId" element={editor} />
+                    <Route path="/inflVerbCompEdit" element={editor} />
                 </Routes>
             </MemoryRouter>
         </Provider>
@@ -110,5 +114,27 @@ describe("InflectionVerbCompositionEdit", () => {
         expect(mocks.checkLoadRootsByInflectionVerbCompositionId).toHaveBeenCalledWith(56);
         expect(screen.getByLabelText("შედეგი")).toHaveValue("ახედ-დახედავ-ს");
         expect(mocks.predecessors).toEqual(composition.inflectionVerbCompositionPredecessors);
+    });
+
+    // the header takes the id of the composition, not the id of its derivation
+    it.each([
+        ["only the composition", "/inflVerbCompEdit/56"],
+        ["the whole path the root page links to", "/inflVerbCompEdit/56/109977/35158/21624"],
+    ])("offers deleting and confirming the loaded composition when the address names %s", (_, path) => {
+        renderEditor(path, confirmer);
+
+        expect(screen.getByRole("heading", { name: "ზმნური კომპოზიციის რედაქტორი" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "ამ ზმნური კომპოზიციის წაშლა" })).toBeInTheDocument();
+        expect(screen.getByLabelText("სტატუსი")).toHaveValue("ახალი");
+    });
+
+    it("offers neither deleting nor confirming a new composition", () => {
+        renderEditor("/inflVerbCompEdit", confirmer);
+
+        expect(screen.getByRole("heading", { name: "იქმნება ახალი ზმნური კომპოზიცია" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "ამ ზმნური კომპოზიციის წაშლა" })).not.toBeInTheDocument();
+        expect(screen.queryByLabelText("სტატუსი")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "მთლიანი დადასტურება" })).not.toBeInTheDocument();
+        expect(mocks.getOneInflectionVerbCompositionById).not.toHaveBeenCalled();
     });
 });

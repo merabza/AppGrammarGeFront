@@ -305,7 +305,8 @@ const MorphemeEdit: FC = () => {
         <AlertMessages alertKind={EAlertKind.ClientRunTime} />
         <Form onSubmit={handleSubmit}>
           <EditorHeader
-            curIdVal={curMrpIdVal}
+            //ახალ ჩანაწერს EditorHeader undefined-ით ცნობს, აქ კი ახალი ჩანაწერის იდენტიფიკატორი 0-ია
+            curIdVal={curMrpIdVal || undefined}
             EditorName="მორფემა"
             EditorNameGenitive="მორფემის"
             EditedObjectName={
