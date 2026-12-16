@@ -394,6 +394,8 @@ const NounParadigmFormulaEdit: FC = () => {
         nounParadigmFormulaFormData: currentForm,
         navigate,
       });
+    //ახალი ან სხვა პარადიგმაში გადატანილი ფორმულის პარადიგმის ფორმულების სიაც უნდა განახლდეს
+    addForClearParadigmId(currentForm.nounParadigmFormula.nounParadigmId);
     clearUsedTables();
   }
 
@@ -525,9 +527,10 @@ const NounParadigmFormulaEdit: FC = () => {
             onCloseClick={() => {
               dispatch(clearAllAlerts());
               if (frm.nounParadigmFormula.nounParadigmId === 0) navigate(-1);
-              navigate(
-                `/nounParadigmFormulas/${frm.nounParadigmFormula.nounParadigmId}/${curFormulaIdVal}`
-              );
+              else
+                navigate(
+                  `/nounParadigmFormulas/${frm.nounParadigmFormula.nounParadigmId}/${curFormulaIdVal}`
+                );
             }}
             allowEdit={dataType.update}
           />

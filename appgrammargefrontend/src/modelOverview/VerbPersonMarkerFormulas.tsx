@@ -129,7 +129,7 @@ const VerbPersonMarkerFormulas: FC = () => {
     //ასე იმიტომ გაკეთდა, რომ არ გამხდარიყო საჭირო პარადიგმების მწკრივის ცხრილის დარეგისტრირება DataType-ებში
     //თუ მომავალში ამ ორი უფლების გამიჯვნა გახდა საჭირო, მოგვიწევს DataType-ებში დავარეგისტრიროთ პარადიგმების მწკრივის ცხრილი
     const dataType = dataTypes.find(
-        (f) => f.dtTable === ETableName.VerbParadigms
+        (f) => f.dtTable === ETableName.VerbPersonMarkerParadigms
     );
 
     //console.log("VerbPersonMarkerFormulas props.match.params.recName=", props.match.params.recName);

@@ -400,7 +400,9 @@ describe("RootDerivationTree", () => {
         it("is shown for the verb composition of the address", () => {
             renderTree("/root/3000/3001/3100/9000", loaded(wer));
 
-            expect(mocks.paradigms).toContainEqual({ InflectionIdentifier: 9000, InflectionVerbComposition: true });
+            expect(screen.getAllByText("პარადიგმა")).toHaveLength(1);
+            expect(lastParadigm()).toEqual({ InflectionIdentifier: 9000, InflectionVerbComposition: true });
+            expect(mocks.paradigms).not.toContainEqual({ InflectionIdentifier: 3100 });
         });
     });
 });

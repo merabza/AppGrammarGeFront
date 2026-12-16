@@ -413,6 +413,8 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
         verbPersonMarkerFormulaFormData: currentForm,
         navigate,
       });
+    //ახალი ან სხვა პარადიგმაში გადატანილი ფორმულის პარადიგმის ფორმულების სიაც უნდა განახლდეს
+    addForClearParadigmId(currentForm.verbPersonMarkerFormula.verbPersonMarkerParadigmId);
     clearUsedTables();
   }
 

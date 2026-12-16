@@ -270,6 +270,14 @@ describe("BaseSearch", () => {
             expect(links.map((link) => link.viewLinks)).toEqual([true, true]);
         });
 
+        it("shows one found base without page links or a stray 0", () => {
+            renderPage("/basesearch/სჯ", withBases(1, "სჯ_30_1", [base(80, "სჯულის")]));
+
+            expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["ფუძე სჯულის"]);
+            expect(pageLinks()).toEqual([]);
+            expect(document.getElementById("base-search")?.textContent).toBe("ფუძე სჯულის");
+        });
+
         it("shows no bases while the page has not arrived", () => {
             renderPage("/basesearch/სჯ/2", withBases(40));
 

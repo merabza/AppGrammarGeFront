@@ -330,8 +330,8 @@ describe("VerbPersonMarkerFormulaEdit", () => {
             });
             expect(mocks.updateVerbPersonMarkerFormula).not.toHaveBeenCalled();
             expect(mocks.clearTables).toHaveBeenCalledWith(["VerbPersonMarkerParadigmRows"], tableNamesForLoad);
-            // no formula was loaded, so there is no paradigm to clear
-            expect(dispatch).toHaveBeenCalledWith(clearVerbPersonMarkerFormulas([]));
+            // the list of the paradigm of the new formula must be reloaded
+            expect(dispatch).toHaveBeenCalledWith(clearVerbPersonMarkerFormulas([1]));
         });
 
         it("starts an empty form when the address moves to a new formula", async () => {
@@ -351,6 +351,16 @@ describe("VerbPersonMarkerFormulaEdit", () => {
     });
 
     describe("an existing formula", () => {
+        it("clears the formulas of both paradigms when the formula moves to another one", async () => {
+            const user = userEvent.setup();
+            const { dispatch } = renderEditor("/verbPersonMarkerFormulaEdit/7", loaded({ verbPersonMarkerFormulaForEdit: formula() }));
+
+            await user.selectOptions(paradigmSelect(), "1");
+            await user.click(screen.getByRole("button", { name: "შენახვა" }));
+
+            expect(dispatch).toHaveBeenCalledWith(clearVerbPersonMarkerFormulas([2, 1]));
+        });
+
         it("saves the changes and clears the formulas of its paradigm", async () => {
             const user = userEvent.setup();
             const { dispatch } = renderEditor(

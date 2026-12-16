@@ -400,6 +400,8 @@ const VerbRowParadigmFormulaEdit: FC = () => {
         verbParadigmFormulaFormData: currentForm,
         navigate,
       });
+    //ახალი ან სხვა პარადიგმაში გადატანილი ფორმულის პარადიგმის ფორმულების სიაც უნდა განახლდეს
+    addForClearParadigmId(currentForm.verbParadigmFormula.verbParadigmId);
     clearUsedTables();
   }
 

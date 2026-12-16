@@ -11,6 +11,7 @@ import {
     rootsSlice,
     setParadigm,
     showFormulas,
+    showhyphens,
     swithcIspMorphemeNom,
 } from "../redux/slices/rootsSlice";
 import type { ParadigmModel, SamplePositionModel, WordModel } from "../redux/types/rootsTypes";
@@ -252,6 +253,22 @@ describe("Paradigm", () => {
             });
 
             expect(wordTexts()[1]).toBe("სჯულს ფორმულა 2");
+        });
+
+        it("joins the morphemes with hyphens and adds none after the last one", () => {
+            renderParadigm({ InflectionIdentifier: 95355 }, {}, (store) => {
+                withParadigm()(store);
+                store.dispatch(showhyphens(true));
+            });
+
+            expect(wordTexts()).toEqual(["სჯულ-ი ის (ნიმუში 1)", "სჯულ-ს", "სჯულ-ით", "სჯულ-ებ-ი მე შენ"]);
+        });
+
+        it("shows the notes of the paradigm", () => {
+            renderParadigm({ InflectionIdentifier: 95355 }, {}, withParadigm({ ...paradigm(), notes: "შენიშვნა" }));
+
+            expect(screen.getByText("შენიშვნა")).toBeInTheDocument();
+            expect(screen.queryByText("paradigm.notes")).not.toBeInTheDocument();
         });
 
         it("shows only the words that allow the particle when one is chosen", () => {

@@ -207,7 +207,7 @@ const BaseSearch: FC = () => {
                         })}
                 </ul>
 
-                {pageLinks.length && (
+                {pageLinks.length > 0 && (
                     <div className="text-center container">{pageLinks}</div>
                 )}
             </div>

@@ -610,6 +610,18 @@ describe("InflectionEdit", () => {
             expect(screen.queryByLabelText("აქტანტი 2")).not.toBeInTheDocument();
         });
 
+        it("offers no verb paradigms for a verb type that has none listed", async () => {
+            mocks.status.verbRowParadigms = { 1: [1] };
+            const user = userEvent.setup();
+            renderEditor("/inflEdit", loaded());
+            await user.selectOptions(modelSelect(), "2");
+
+            await user.selectOptions(screen.getByLabelText("ზმნის ტიპი"), "2");
+
+            expect(optionsOf(screen.getByLabelText("ზმნის პარადიგმა"))).toEqual([["0", "აირჩიე ზმნის პარადიგმა"]]);
+            expect(screen.getByLabelText("აქტანტი 1")).toBeInTheDocument();
+        });
+
         it("drops the verb parameters when a noun model is chosen instead", async () => {
             const user = userEvent.setup();
             renderEditor("/inflEdit", loaded());

@@ -70,9 +70,9 @@ const verbPersonMarkerFormulas = {
     1: [formula(9, 0, 2, 1, 1, [2101])],
 };
 
-// the page reads its rights from the verb paradigms (the editor from the person marker paradigms)
+// the page reads its rights from the person marker paradigms, like its editor
 function loaded(options: FormulaTestStoreOptions = {}): FormulaTestStoreOptions {
-    return { tables, dataTypes: [dataType("VerbParadigms")], verbPersonMarkerFormulas, ...options };
+    return { tables, dataTypes: [dataType("VerbPersonMarkerParadigms")], verbPersonMarkerFormulas, ...options };
 }
 
 // --- rendering ---------------------------------------------------------------------------------------------------
@@ -165,6 +165,27 @@ describe("VerbPersonMarkerFormulas", () => {
             "/verbPersonMarkerFormulaEdit/6",
             "/verbPersonMarkerFormulaEdit/7",
         ]);
+    });
+
+    it("takes its rights from the person marker paradigms, not from the verb paradigms", () => {
+        renderPage(
+            "/verbPersonMarkerFormulas/2",
+            loaded({
+                dataTypes: [
+                    dataType("VerbParadigms"),
+                    dataType("VerbPersonMarkerParadigms", { create: false, update: false, delete: false }),
+                ],
+            })
+        );
+
+        const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+        expect(links).toEqual(["/VerbPersonMarkersOverview/VerbPersonMarkerParadigms/2"]);
+    });
+
+    it("reports a loading problem without rights on the person marker paradigms", () => {
+        renderPage("/verbPersonMarkerFormulas/2", loaded({ dataTypes: [dataType("VerbParadigms")] }));
+
+        expect(screen.getByRole("heading", { name: /ჩატვირთვის პრობლემა/ })).toBeInTheDocument();
     });
 
     it("loads and shows the formulas of the other paradigm when the address moves to it", async () => {

@@ -465,7 +465,9 @@ const RootDerivationTree: FC = () => {
         </div>
       </Col>
 
-      {!!currentInflId && <Paradigm InflectionIdentifier={currentInflId} />}
+      {!!currentInflId && !currentIvcId && (
+        <Paradigm InflectionIdentifier={currentInflId} />
+      )}
       {!!currentIvcId && (
         <Paradigm
           InflectionIdentifier={currentIvcId}
