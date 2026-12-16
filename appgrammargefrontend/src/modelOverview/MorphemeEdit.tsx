@@ -1,6 +1,6 @@
 //MorphemeEdit.tsx
 
-import { useState, useEffect, useCallback, useMemo, type FC } from "react";
+import { useEffect, useCallback, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
 import type {
@@ -45,9 +45,6 @@ import { ETableName } from "../masterData/tableNames";
 
 const MorphemeEdit: FC = () => {
   const navigate = useNavigate();
-
-  //1. იდენტიფიკატორი
-  const [curMrpIdVal, setCurMrpIdVal] = useState<number | undefined>(undefined);
 
   const dispatch = useAppDispatch();
 
@@ -169,23 +166,27 @@ const MorphemeEdit: FC = () => {
 
   const { mrpId: fromParamsmrpId } = useParams<string>();
 
+  //1. იდენტიფიკატორი მისამართიდან
+  const curMrpIdVal = fromParamsmrpId ? parseInt(fromParamsmrpId) : 0;
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
+
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    const mrpIdVal = fromParamsmrpId ? parseInt(fromParamsmrpId) : 0;
-
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curMrpIdVal !== mrpIdVal) {
+    if (loadedIdRef.current !== curMrpIdVal) {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurMrpIdVal(mrpIdVal);
-      if (mrpIdVal) {
+      loadedIdRef.current = curMrpIdVal;
+      if (curMrpIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        getOneMorphemeById(mrpIdVal);
+        getOneMorphemeById(curMrpIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
         return;
       }
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      return;
     }
 
     //აქ თუ მოვედით, ესეიგი იდენტიფიკატორი იგივეა და კომპონენტის თვისებები შეიცვალა
@@ -197,6 +198,8 @@ const MorphemeEdit: FC = () => {
       loadingMorpheme ||
       !curMrpIdVal ||
       !morphemeForEdit ||
+      //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+      morphemeForEdit.morpheme.mrpId !== curMrpIdVal ||
       mdWorkingOnLoad ||
       Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||
       !phoneticsChanges
@@ -317,7 +320,7 @@ const MorphemeEdit: FC = () => {
             workingOnDelete={workingOnDeleteMorpheme}
             DeleteFailure={DeleteFailure}
             onDelete={() => {
-              if (!!curMrpIdVal)
+              if (curMrpIdVal)
                 deleteMorpheme({
                   mrpId: curMrpIdVal,
                   navigate,

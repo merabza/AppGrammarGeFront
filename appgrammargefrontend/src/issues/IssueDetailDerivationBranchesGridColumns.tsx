@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import CheckboxColumn from "../appcarcass/grid/columns/CheckboxColumn";
 import { useCheckDetailMutation } from "../redux/api/issuesApi";
 import type { IGridColumn } from "../appcarcass/grid/GridViewTypes";
+import type { IIssueDetailDerivationBranch, IRootLink } from "./IssueTypes";
 
 export type fnIssueDetailDerivationBranchesGridColumns = (
   issId: number
@@ -57,7 +58,7 @@ export function useIssueDetailDerivationBranchesGridColumns(): [
                 saveIssueDetailLine({
                   issueId: issId,
                   detailsName: issueDetailTypes.derivationBranches,
-                  isdId: record.isdId,
+                  isdId: record?.isdId,
                   index,
                   offset,
                   showRows,
@@ -79,9 +80,12 @@ export function useIssueDetailDerivationBranchesGridColumns(): [
           fieldName: "derivationBranchId",
           control: (
             <CustomColumn
-              onGetCell={(value, record, index, offset, showRows) => {
+              onGetCell={(value, cellRecord, index, offset, showRows) => {
+                const record = cellRecord as
+                  | IIssueDetailDerivationBranch
+                  | undefined;
                 if (record && record.roots && record.roots.length > 0) {
-                  return record.roots.map((rootItem: any, indx: number) => {
+                  return record.roots.map((rootItem: IRootLink, indx: number) => {
                     return (
                       <span key={indx}>
                         {indx > 0 && "; "}

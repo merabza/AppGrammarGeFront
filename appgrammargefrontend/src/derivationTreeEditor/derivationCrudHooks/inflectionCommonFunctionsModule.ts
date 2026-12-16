@@ -28,7 +28,7 @@ export async function funAfterSaveInflection(
     // );
 
     //მივიღოთ ფლექსია იდენტიფიკატორის მიხედვით
-    const inflection = !!inflectionId
+    const inflection = inflectionId
         ? getInflectionByIdFromStore(rootsRepo, inflectionId)
         : null;
 

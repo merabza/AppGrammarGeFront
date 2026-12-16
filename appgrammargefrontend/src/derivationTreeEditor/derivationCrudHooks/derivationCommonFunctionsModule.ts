@@ -14,7 +14,7 @@ export function getBranchByIdFromStore(
     rootsRepo: { [key: number]: RootFullModel },
     branchId: number
 ): DerivationBranchModel | null {
-    for (var rootData of Object.values(rootsRepo)) {
+    for (const rootData of Object.values(rootsRepo)) {
         if (rootData) {
             const branch = rootData.branches.find(
                 (item) => item.dbrId === branchId
@@ -31,7 +31,7 @@ export function getInflectionByIdFromStore(
     rootsRepo: { [key: number]: RootFullModel },
     infId: number
 ) {
-    for (var rootData of Object.values(rootsRepo)) {
+    for (const rootData of Object.values(rootsRepo)) {
         if (rootData) {
             const verbInflection = rootData.verbInflections.find(
                 (item) => item.infId === infId
@@ -54,7 +54,7 @@ export function getInflectionVerbCompositionByIdFromStore(
     rootsRepo: { [key: number]: RootFullModel },
     ivcId: number
 ) {
-    for (var rootData of Object.values(rootsRepo)) {
+    for (const rootData of Object.values(rootsRepo)) {
         //console.log("getInflectionVerbCompositionByIdFromStore {rootData, ivcId}=", {rootData, ivcId})
         if (rootData) {
             const inflectionVerbComposition =
@@ -82,7 +82,7 @@ export function havePredRoots(
         }
         return false;
     }
-    for (var pre of branch.derivationPredecessors.map((itm) =>
+    for (const pre of branch.derivationPredecessors.map((itm) =>
         getBranchByIdFromStore(rootsRepo, itm.parentBranchId)
     )) {
         if (!pre) return false;
@@ -95,7 +95,7 @@ export function haveInflectionPredRoots(
     rootsRepo: { [key: number]: RootFullModel },
     inflection: VerbInflectionRedModel | NounInflectionRedModel
 ) {
-    for (var pre of inflection.inflectionPredecessors.map((itm) =>
+    for (const pre of inflection.inflectionPredecessors.map((itm) =>
         getBranchByIdFromStore(rootsRepo, itm.parentBranchId)
     )) {
         if (!pre) return false;
@@ -108,7 +108,7 @@ export function haveInflectionVerbCompositionPredRoots(
     rootsRepo: { [key: number]: RootFullModel },
     inflectionVerbComposition: InflectionVerbCompositionRedModel
 ) {
-    for (var pre of inflectionVerbComposition.inflectionVerbCompositionPredecessors.map(
+    for (const pre of inflectionVerbComposition.inflectionVerbCompositionPredecessors.map(
         (itm) =>
             getVerbInflectionByIdFromStore(rootsRepo, itm.parentInflectionId)
     )) {
@@ -122,7 +122,7 @@ export function getVerbInflectionByIdFromStore(
     rootsRepo: { [key: number]: RootFullModel },
     infId: number
 ) {
-    for (var rootData of Object.values(rootsRepo)) {
+    for (const rootData of Object.values(rootsRepo)) {
         if (rootData) {
             const inflection = rootData.verbInflections.find(
                 (item) => item.infId === infId
@@ -154,7 +154,7 @@ export async function funAfterSaveBranch(
     //   await getRootByDerivBranchId(derivBranchId).unwrap();
 
     //დერივაციისათვის მივიღოთ წინაპარი ძირების სია
-    const branch = !!derivBranchId
+    const branch = derivBranchId
         ? getBranchByIdFromStore(rootsRepo, derivBranchId)
         : null;
 
@@ -214,9 +214,9 @@ export function funInflectionPredRoots(
 }
 
 function arrayUnique(array: number[]): number[] {
-    var a = array.concat();
-    for (var i = 0; i < a.length; ++i) {
-        for (var j = i + 1; j < a.length; ++j) {
+    const a = array.concat();
+    for (let i = 0; i < a.length; ++i) {
+        for (let j = i + 1; j < a.length; ++j) {
             if (a[i] === a[j]) a.splice(j--, 1);
         }
     }

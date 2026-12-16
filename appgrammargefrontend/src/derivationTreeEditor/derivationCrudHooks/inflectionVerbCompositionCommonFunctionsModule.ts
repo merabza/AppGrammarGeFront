@@ -94,7 +94,7 @@ export async function funAfterSaveInflectionVerbComposition(
     // }
 
     //მივიღოთ ზმნური კომპოზიცია იდენტიფიკატორის მიხედვით
-    const inflectionVerbComposition = !!inflectionVerbCompositionId
+    const inflectionVerbComposition = inflectionVerbCompositionId
         ? getInflectionVerbCompositionByIdFromStore(
               rootsRepo,
               inflectionVerbCompositionId

@@ -1,6 +1,6 @@
 //VerbPersonMarkerFormulas.tsx
 
-import { useEffect, useState, useMemo, type FC } from "react";
+import { useEffect, useMemo, type FC } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Table, Row, Col } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -58,8 +58,6 @@ const VerbPersonMarkerFormulas: FC = () => {
         ETableName.VerbPersonMarkerParadigms
     ] as VerbPersonMarkerParadigm[];
 
-    const [curParadigmId, setCurParadigmId] = useState<number | null>(null);
-
     const dataTypesState = useAppSelector((state) => state.dataTypesState);
     const dataTypes = dataTypesState.dataTypes as Array<DataTypeFfModel>;
 
@@ -95,11 +93,8 @@ const VerbPersonMarkerFormulas: FC = () => {
     }, [tableNamesForLoad]);
 
     useEffect(() => {
-        if (curParadigmId !== paradigmIdNumber) {
-            setCurParadigmId(paradigmIdNumber);
-            checkLoadVerbPersonMarkerFormulas(paradigmIdNumber);
-        }
-    }, [paradigmIdNumber, curParadigmId]); //, loading, loadingFailure, drParentsLoading, drChildsLoading, drWorkingOnSave
+        checkLoadVerbPersonMarkerFormulas(paradigmIdNumber);
+    }, [paradigmIdNumber]); //, loading, loadingFailure, drParentsLoading, drChildsLoading, drWorkingOnSave
 
     const { formulaId: recNameParam } = useParams<string>();
 
@@ -157,9 +152,9 @@ const VerbPersonMarkerFormulas: FC = () => {
         !verbPersons ||
         !verbNumbers ||
         !verbPersonMarkerParadigms ||
-        !curParadigmId ||
-        !(curParadigmId in verbPersonMarkerFormulas) ||
-        !verbPersonMarkerFormulas[curParadigmId] ||
+        !paradigmIdNumber ||
+        !(paradigmIdNumber in verbPersonMarkerFormulas) ||
+        !verbPersonMarkerFormulas[paradigmIdNumber] ||
         (recNameNumber && !curscrollTo) ||
         !dataTypes ||
         !dataType
@@ -200,7 +195,7 @@ const VerbPersonMarkerFormulas: FC = () => {
 
     function getParadigmName() {
         const verbPersonMarkerParadigm = verbPersonMarkerParadigms.find(
-            (f) => f.vpmpnId === curParadigmId
+            (f) => f.vpmpnId === paradigmIdNumber
         );
         return `${verbPersonMarkerParadigm?.vpmpnKey}`;
     }
@@ -233,7 +228,7 @@ const VerbPersonMarkerFormulas: FC = () => {
 
                     <h4>
                         ზმნის პირის ნიშნების პარადიგმა {getParadigmName()} (
-                        {verbPersonMarkerFormulas[curParadigmId].length})
+                        {verbPersonMarkerFormulas[paradigmIdNumber].length})
                     </h4>
                 </Col>
                 <Col sm="2" align="right">
@@ -300,7 +295,7 @@ const VerbPersonMarkerFormulas: FC = () => {
                     </tr>
                 </thead>
                 <tbody>
-                    {verbPersonMarkerFormulas[curParadigmId]
+                    {verbPersonMarkerFormulas[paradigmIdNumber]
                         .filter((f) => filterByHeader(f, frm))
                         .sort(
                             (a, b) =>

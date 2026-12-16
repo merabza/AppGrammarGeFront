@@ -1,6 +1,6 @@
 //InflectionVerbCompositionEdit.tsx
 
-import { useEffect, useState, useMemo, type FC } from "react";
+import { useEffect, useMemo, useRef, type FC } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Form, Row, Col } from "react-bootstrap";
 
@@ -49,19 +49,18 @@ const InflectionVerbCompositionEdit: FC = () => {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
 
-    //1. იდენტიფიკატორი
-    const [curIvcIdVal, setCurIvcIdVal] = useState<number | undefined>(
-        undefined
-    );
-    const [curInfIdVal, setCurInfIdVal] = useState<number | undefined>(
-        undefined
-    );
-    const [curDbrIdVal, setCurDbrIdVal] = useState<number | undefined>(
-        undefined
-    );
-    const [currentRootId, setCurrentRootId] = useState<number | undefined>(
-        undefined
-    );
+    const { rootId: fromParamsRootId } = useParams<string>();
+    const { dbrId: fromParamsDbrId } = useParams<string>();
+    const { infId: fromParamsInfId } = useParams<string>();
+    const { ivcId: fromParamsIvcId } = useParams<string>();
+
+    //1. იდენტიფიკატორები მისამართიდან
+    const curIvcIdVal = fromParamsIvcId ? parseInt(fromParamsIvcId) : 0;
+    const curInfIdVal = fromParamsInfId ? parseInt(fromParamsInfId) : 0;
+    const curDbrIdVal = fromParamsDbrId ? parseInt(fromParamsDbrId) : 0;
+    const currentRootId = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
+    //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+    const loadedIdRef = useRef<number | undefined>(undefined);
 
     const [
         deleteInflectionVerbComposition,
@@ -153,11 +152,6 @@ const InflectionVerbCompositionEdit: FC = () => {
         dispatch(clearForConfirmRootsPagesMemo());
     }
 
-    const { rootId: fromParamsRootId } = useParams<string>();
-    const { dbrId: fromParamsDbrId } = useParams<string>();
-    const { infId: fromParamsInfId } = useParams<string>();
-    const { ivcId: fromParamsIvcId } = useParams<string>();
-
     const [
         getOneInflectionVerbCompositionById,
         { isLoading: loadingInflectionVerbComposition },
@@ -171,34 +165,21 @@ const InflectionVerbCompositionEdit: FC = () => {
 
     //7. იდენტიფიკატორის ეფექტი
     useEffect(() => {
-        //დავადგინოთ ძირის იდენტიფიკატორი
-        const rootIdVal = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
-        if (currentRootId !== rootIdVal) setCurrentRootId(rootIdVal);
-
-        //დავადგინოთ ძირის იდენტიფიკატორი
-        const dbrIdVal = fromParamsDbrId ? parseInt(fromParamsDbrId) : 0;
-        if (curDbrIdVal !== dbrIdVal) setCurDbrIdVal(dbrIdVal);
-
-        //დავადგინოთ ფლექსიის იდენტიფიკატორი
-        const infIdVal = fromParamsInfId ? parseInt(fromParamsInfId) : 0;
-        if (curInfIdVal !== infIdVal) setCurInfIdVal(infIdVal);
-
-        const ivcIdVal = fromParamsIvcId ? parseInt(fromParamsIvcId) : 0;
         //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-        if (curIvcIdVal !== ivcIdVal) {
+        if (loadedIdRef.current !== curIvcIdVal) {
             //შეცვლილა
             //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-            setCurIvcIdVal(ivcIdVal);
-            if (ivcIdVal) {
+            loadedIdRef.current = curIvcIdVal;
+            if (curIvcIdVal) {
                 //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-                getOneInflectionVerbCompositionById(ivcIdVal);
-                CheckLoadRootsByInflectionVerbCompositionId(ivcIdVal);
+                getOneInflectionVerbCompositionById(curIvcIdVal);
+                CheckLoadRootsByInflectionVerbCompositionId(curIvcIdVal);
+                //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+            } else {
+                //ახალი სარედაქტირებელი ობიექტის შექმნა
+                clearToDefaults();
                 return;
             }
-
-            //ახალი სარედაქტირებელი ობიექტის შექმნა
-            clearToDefaults();
-            return;
         }
 
         //console.log("InflectionVerbCompositionEdit Check for load");
@@ -217,6 +198,9 @@ const InflectionVerbCompositionEdit: FC = () => {
             loadingInflectionVerbComposition ||
             !fromParamsIvcId ||
             !inflectionVerbCompositionForEdit ||
+            //ჩატვირთული ჩანაწერი სხვა (წინა) შედგენილი ზმნისაა
+            inflectionVerbCompositionForEdit.inflectionVerbComposition.ivcId !==
+                curIvcIdVal ||
             mdWorkingOnLoad ||
             Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||
             //!pronouns ||
@@ -234,9 +218,6 @@ const InflectionVerbCompositionEdit: FC = () => {
         morphemeRanges,
         classifiers,
         curIvcIdVal,
-        curInfIdVal,
-        curDbrIdVal,
-        currentRootId,
         inflectionVerbCompositionForEdit,
         loadingInflectionVerbComposition,
         mdWorkingOnLoad,

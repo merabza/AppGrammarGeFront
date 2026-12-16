@@ -1,6 +1,6 @@
 //NounParadigmFormulas.tsx
 
-import { useEffect, useState, useMemo, type FC } from "react";
+import { useEffect, useMemo, type FC } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Table, Row, Col } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -53,8 +53,6 @@ const NounParadigmFormulas: FC = () => {
     const nounNumbers = mdataRepo[ETableName.NounNumbers] as NounNumber[];
     const nounParadigms = mdataRepo[ETableName.NounParadigms] as NounParadigm[];
 
-    const [curParadigmId, setCurParadigmId] = useState<number | null>(null);
-
     const { paradigmId } = useParams<string>();
 
     const paradigmIdNumber = NzInt(paradigmId);
@@ -89,11 +87,8 @@ const NounParadigmFormulas: FC = () => {
     }, [tableNamesForLoad]);
 
     useEffect(() => {
-        if (curParadigmId !== paradigmIdNumber) {
-            setCurParadigmId(paradigmIdNumber);
-            checkLoadNounParadigmFormulas(paradigmIdNumber);
-        }
-    }, [paradigmIdNumber, curParadigmId]);
+        checkLoadNounParadigmFormulas(paradigmIdNumber);
+    }, [paradigmIdNumber]);
 
     const { formulaId: recNameParam } = useParams<string>();
 
@@ -129,8 +124,8 @@ const NounParadigmFormulas: FC = () => {
     const dataType = dataTypes.find(
         (f) => f.dtTable === ETableName.NounParadigms
     );
-    const nounParadigmFormulasByParadigmId = curParadigmId
-        ? nounParadigmFormulas[curParadigmId]
+    const nounParadigmFormulasByParadigmId = paradigmIdNumber
+        ? nounParadigmFormulas[paradigmIdNumber]
         : null;
     //console.log("NounParadigmFormulas curscrollTo=", curscrollTo);
     if (
@@ -150,7 +145,7 @@ const NounParadigmFormulas: FC = () => {
     //   grammarCases,
     //   nounNumbers,
     //   nounParadigms,
-    //   curParadigmId,
+    //   paradigmIdNumber,
     //   nounParadigmFormulas,
     //   recNameNumber,
     //   curscrollTo,
@@ -168,10 +163,10 @@ const NounParadigmFormulas: FC = () => {
         !grammarCases ||
         !nounNumbers ||
         !nounParadigms ||
-        !curParadigmId ||
-        !(curParadigmId in nounParadigmFormulas) ||
-        !nounParadigmFormulas[curParadigmId] ||
-        // nounParadigmFormulas[curParadigmId].length === 0 ||
+        !paradigmIdNumber ||
+        !(paradigmIdNumber in nounParadigmFormulas) ||
+        !nounParadigmFormulas[paradigmIdNumber] ||
+        // nounParadigmFormulas[paradigmIdNumber].length === 0 ||
         (recNameNumber && !curscrollTo) ||
         !dataTypes ||
         !dataType ||
@@ -221,7 +216,7 @@ const NounParadigmFormulas: FC = () => {
 
     function getParadigmName() {
         const nounParadigm = nounParadigms.find(
-            (f) => f.npnId === curParadigmId
+            (f) => f.npnId === paradigmIdNumber
         );
         return nounParadigm?.npnName;
     }

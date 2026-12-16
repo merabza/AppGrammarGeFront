@@ -73,9 +73,8 @@ const BasesAndFreeMorphemes: FC<BasesAndFreeMorphemesProps> = (props) => {
   const { rootsRepo } = useAppSelector((state) => state.rootsState);
 
   function getListItemById(dbrId: number) {
-    let base = null;
-    for (var bases of Object.values(memoBasesDict)) {
-      base = bases.find((item) => item.dbrId === dbrId);
+    for (const bases of Object.values(memoBasesDict)) {
+      const base = bases.find((item) => item.dbrId === dbrId);
       if (base) {
         return base;
       }
@@ -217,7 +216,7 @@ const BasesAndFreeMorphemes: FC<BasesAndFreeMorphemesProps> = (props) => {
                   }}
                   getTextByValue={(val) => {
                     //console.log("BaseFreeMorphsChoicer getTextByValue val=", val);
-                    let text = "";
+                    let text: string;
                     const listItemBase = getListItemById(val);
                     if (listItemBase) {
                       const { roots } = listItemBase;

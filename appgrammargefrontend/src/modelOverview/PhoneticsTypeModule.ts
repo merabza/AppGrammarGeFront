@@ -12,14 +12,11 @@ export function GetOnephoneticsOptionDetailDescription(
     let count = phoda.phodCount;
     let objectId = phoda.phodObject;
     //0;იკარგება/ჩაენაცვლება;1;ჩნდება
-    let actionName = "ჩნდება";
+    let actionName: string;
     if (phoda.phodActId === 1) {
         //თუ ჩნდება ე.ი. რიცხვები ამოსაყრელებზე არ მიუთითებს
         count = 0;
         objectId = 0; //გაჩენის შემთხვევაში მხოლოდ ბგერების გადათვლაა გათვალისწინებული
-    } else {
-        actionName = "იკარგება";
-        if (phoda.phodNew) actionName = "ჩაენაცვლება";
     }
 
     //0;ბგერა;1;ხმოვანი;2;თანხმოვანი
@@ -124,10 +121,7 @@ export function GetOnePhoneticsTypeProhibitionDescription(
     //phtpObject 0;ბგერა;1;ხმოვანი;2;თანხმოვანი
 
     //0;ბოლოდან;1;თავიდან
-    let OrientationName = "ბოლოში";
-    if (phtp.phtpOrient === 1) {
-        OrientationName = "თავში";
-    }
+    let OrientationName: string;
 
     let count = phtp.phtpCount;
     if (phtp.phtpProhId !== 1) {
@@ -176,7 +170,7 @@ export function GetOnePhoneticsTypeProhibitionDescription(
     if (!phtp.phtpNew)
         mustbe = phtp.phtpObject === 1 ? "ხმოვანი" : "თანხმოვანი";
 
-    let prohText = "";
+    let prohText: string;
     switch (phtp.phtpProhId) {
         case 0:
             prohText = `${OrientationName} უნდა იყოს: "${mustbe}"`;

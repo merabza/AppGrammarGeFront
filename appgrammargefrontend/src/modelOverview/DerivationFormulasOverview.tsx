@@ -188,7 +188,7 @@ const DerivationFormulasOverview: FC = () => {
               {derivationTypesDataType.update && (
                 <Link
                   to={`/mdItemEdit/${ETableName.DerivationTypes}/${drt.drtId}`}
-                  className={!!bl ? "backLigth" : undefined}
+                  className={bl ? "backLigth" : undefined}
                   onClick={() => {
                     // e.preventDefault(); ეს საჭირო არ არის, რადგან კლინკზე აღარ გადადის
                     //ვინახავთ გვერდის სახელს, საიდანაც მოხდა რედაქტორის გახსნა. იმისათვისმ რომ კორექტულად მოხდეს უკან დაბრუნება
@@ -240,7 +240,7 @@ const DerivationFormulasOverview: FC = () => {
                     {derivationFormulasDataType.update && (
                       <Link
                         to={`/derivationFormulaEdit/${df.dfId}`}
-                        className={!!bl ? "backLigth" : undefined}
+                        className={bl ? "backLigth" : undefined}
                         onClick={() => {
                           // e.preventDefault(); ეს საჭირო არ არის, რადგან კინკზე აღარ გადადის
                           //ვინახავთ გვერდის სახელს, საიდანაც მოხდა რედაქტორის გახსნა. იმისათვისმ რომ კორექტულად მოხდეს უკან დაბრუნება

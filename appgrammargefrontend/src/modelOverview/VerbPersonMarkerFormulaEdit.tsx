@@ -1,6 +1,6 @@
 //VerbPersonMarkerFormulaEdit.tsx
 
-import { useState, useEffect, useCallback, useMemo, type FC } from "react";
+import { useEffect, useCallback, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
 import type {
@@ -21,7 +21,10 @@ import {
   VerbPersonMarkerFormulaFormDataSchema,
 } from "./VerbPersonMarkerFormulaData";
 import { clearVerbPersonMarkerFormulas } from "../redux/slices/modelDataSlice";
-import { createFormulaFormData } from "../derivationTreeEditor/FormulasModule";
+import {
+  createFormulaFormData,
+  getInflectionBlockRanges,
+} from "../derivationTreeEditor/FormulasModule";
 import { useNavigate, useParams } from "react-router-dom";
 import { NzInt } from "../appcarcass/common/myFunctions";
 import type { DataTypeFfModel } from "../appcarcass/redux/types/dataTypesTypes";
@@ -77,9 +80,6 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
     ETableName.MorphemeRangesByInflectionBlocks
   ] as MorphemeRangeByInflectionBlock[];
 
-  const [morphemes, setMorphemes] = useState<number[]>([] as number[]);
-  const [ranges, setRanges] = useState<MorphemeRange[]>([] as MorphemeRange[]);
-
   const dataTypesState = useAppSelector((state) => state.dataTypesState);
   const dataTypes = dataTypesState.dataTypes as Array<DataTypeFfModel>;
 
@@ -92,15 +92,11 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
     (state) => state.verbPersonMarkerFormulasCrudState
   );
 
-  //1. იდენტიფიკატორი
-  const [curFormulaIdVal, setCurFormulaIdVal] = useState<number | undefined>(
-    undefined
-  );
-  const [paradigmIdsForClear, setParadigmIdsForClear] = useState<number[]>(
-    [] as number[]
-  );
+  //ჩატვირთული ფორმულების პარადიგმები, რომელთა ფორმულებიც შენახვის ან წაშლის შემდეგ უნდა გასუფთავდეს
+  const paradigmIdsForClearRef = useRef<number[]>([]);
 
-  const [formDataPrepared, setFormDataPrepared] = useState(false);
+  //ფორმა მიმდინარე იდენტიფიკატორისთვის უკვე მომზადდა
+  const formDataPreparedRef = useRef(false);
 
   const [clearTables] = useClearTablesFromRepo();
 
@@ -164,7 +160,7 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
 
   function clearUsedTables() {
     clearTables(tableNamesForClear, tableNamesForLoad);
-    dispatch(clearVerbPersonMarkerFormulas(paradigmIdsForClear));
+    dispatch(clearVerbPersonMarkerFormulas(paradigmIdsForClearRef.current));
   }
 
   const copyMorphemsToMainData = useCallback(
@@ -188,118 +184,96 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
     [morphemesQuery, setFormData]
   );
 
-  const addForClearParadigmId = useCallback(
-    (paradigmId: number) => {
-      if (paradigmIdsForClear.includes(paradigmId)) return;
-      const newParadigmIdsForClear = [...paradigmIdsForClear, paradigmId];
-      setParadigmIdsForClear(newParadigmIdsForClear);
-    },
-    [paradigmIdsForClear]
+  const addForClearParadigmId = useCallback((paradigmId: number) => {
+    if (paradigmIdsForClearRef.current.includes(paradigmId)) return;
+    paradigmIdsForClearRef.current = [
+      ...paradigmIdsForClearRef.current,
+      paradigmId,
+    ];
+  }, []);
+
+  //ფლექსიის ბლოკის ფორმირებაში მონაწილე რანგები
+  const rangesInGroup = useMemo(
+    () =>
+      getInflectionBlockRanges(
+        "PersonMarkersBlock",
+        inflectionBlocks,
+        inflectionTypes,
+        morphemeRangesByInflectionBlocks,
+        morphemeRanges
+      ),
+    [
+      inflectionBlocks,
+      inflectionTypes,
+      morphemeRangesByInflectionBlocks,
+      morphemeRanges,
+    ]
   );
 
+  //რანგები და მათში მორფემები ფორმის მიმდინარე მონაცემებიდან გამოითვლება
+  const formulaFormDataType = useMemo(() => {
+    if (!frm || !frm.morphemeIds || !rangesInGroup || !morphemesQuery)
+      return undefined;
+    return createFormulaFormData(
+      [],
+      [],
+      rangesInGroup,
+      frm.morphemeIds,
+      morphemesQuery,
+      false,
+      true
+    );
+  }, [frm, rangesInGroup, morphemesQuery]);
+  const ranges = formulaFormDataType?.ranges ?? [];
+  const morphemes = formulaFormDataType?.morphemes ?? [];
+
   const prepareFormDataForEdit = useCallback(
-    (forForm: VerbPersonMarkerFormulaFormData | null) => {
-      const newForm = forForm
-        ? forForm
-        : (JSON.parse(JSON.stringify(frm)) as VerbPersonMarkerFormulaFormData);
+    (newForm: VerbPersonMarkerFormulaFormData) => {
+      if (!rangesInGroup) return;
 
-      //მოვძებნოთ ფლექსიის ბლოკის შესაბამისი ობიექტი
-      const inflectionBlock = inflectionBlocks.find(
-        (f) => f.inbKey === "PersonMarkersBlock"
-      );
-
-      if (!inflectionBlock) return;
-      // console.log(
-      //   "VerbPersonMarkerFormulaEdit prepareFormDataForEdit inflectionBlock=",
-      //   inflectionBlock
-      // );
-      // console.log(
-      //   "VerbPersonMarkerFormulaEdit prepareFormDataForEdit inflectionTypes=",
-      //   inflectionTypes
-      // );
-
-      //ფლექსიის ტიპის პოვნას აზრი აქვს მხოლოდ იმ შემთხვევაში, თუ ფლექსიის ტიპების ცხრილი ჩატვირთულია
-      //მოვძებნოთ ფლექსიის ტიპის შესაბამისი ობიექტი
-      const inflectionType = inflectionTypes.find(
-        (f) => f.iftId === inflectionBlock.inflectionTypeId
-      );
-
-      // console.log(
-      //   "VerbPersonMarkerFormulaEdit prepareFormDataForEdit inflectionType=",
-      //   inflectionType
-      // );
-
-      if (!inflectionType) return;
-
-      //ამოვკრიბოთ იმ რანგების შესახებ ინფორმაცია, რომლებიც მონაწილეობენ ამ ტიპის დერივაციის ფორმირებაში
-      const MorphemeRangeIdsByIB = morphemeRangesByInflectionBlocks
-        .filter((f) => f.inflectionBlockId === inflectionBlock.inbId)
-        .map((m) => m.morphemeRangeId);
-
-      const newRangesInGroup = morphemeRanges
-        .filter(
-          (f) =>
-            f.morphemeGroupId === inflectionType.morphemeGroupId &&
-            MorphemeRangeIdsByIB.includes(f.mrId)
-        )
-        .sort((a, b) => a.mrPosition - b.mrPosition);
-
-      const formulaFormDataType = createFormulaFormData(
-        ranges,
-        morphemes,
-        newRangesInGroup,
+      const preparedFormulaFormData = createFormulaFormData(
+        [],
+        [],
+        rangesInGroup,
         newForm.morphemeIds,
         morphemesQuery,
         false,
         true
       );
 
-      // console.log(
-      //   "VerbPersonMarkerFormulaEdit prepareFormDataForEdit formulaFormDataType=",
-      //   formulaFormDataType
-      // );
-      setMorphemes(formulaFormDataType.morphemes);
-      setRanges(formulaFormDataType.ranges);
-
       //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-      //console.log("VerbRowParadigmFormulaEdit prepareFormDataForEdit newForm=", newForm);
-      copyMorphemsToMainData(newForm, formulaFormDataType.morphemes);
+      copyMorphemsToMainData(newForm, preparedFormulaFormData.morphemes);
     },
-    [
-      morphemesQuery,
-      frm,
-      ranges,
-      morphemes,
-      inflectionBlocks,
-      inflectionTypes,
-      morphemeRanges,
-      morphemeRangesByInflectionBlocks,
-    ]
+    [rangesInGroup, morphemesQuery, copyMorphemsToMainData]
   );
 
   const { formulaId: fromParamsformulaId } = useParams<string>();
 
+  //1. იდენტიფიკატორი მისამართიდან
+  const curFormulaIdVal = NzInt(fromParamsformulaId);
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
+
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    const formulaIdVal = NzInt(fromParamsformulaId);
     //console.log("VerbPersonMarkerFormulaEdit useEffect curFormulaIdVal=", curFormulaIdVal);
-    //console.log("VerbPersonMarkerFormulaEdit useEffect formulaIdVal=", formulaIdVal);
+    //console.log("VerbPersonMarkerFormulaEdit useEffect curFormulaIdVal=", curFormulaIdVal);
 
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curFormulaIdVal !== formulaIdVal) {
+    if (loadedIdRef.current !== curFormulaIdVal) {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurFormulaIdVal(formulaIdVal);
-      setFormDataPrepared(false);
-      setParadigmIdsForClear([]);
-      if (formulaIdVal) {
+      loadedIdRef.current = curFormulaIdVal;
+      formDataPreparedRef.current = false;
+      paradigmIdsForClearRef.current = [];
+      if (curFormulaIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        getOneVerbPersonMarkerFormulaById(formulaIdVal);
-        return;
+        getOneVerbPersonMarkerFormulaById(curFormulaIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
       }
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      //console.log("VerbPersonMarkerFormulaEdit useEffect after clearToDefaults frm=", frm);
     }
 
     //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
@@ -320,28 +294,36 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
     //ან თუ ჩატვირთვა კი დასრულდა, მაგრამ ჩატვირთული ობიექტი მაინც შევამოწმოთ
 
     //დავამზადოთ ფორმის ახალი ობიექტი
-    if (formulaIdVal) {
+    if (curFormulaIdVal) {
       //ტუ ინფომრაცია ჯერ ჩატვირთული არ არის, ვჩერდებით
-      if (loadingVerbPersonMarkerFormula || !verbPersonMarkerFormulaForEdit)
+      if (
+        loadingVerbPersonMarkerFormula ||
+        !verbPersonMarkerFormulaForEdit ||
+        //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+        verbPersonMarkerFormulaForEdit.verbPersonMarkerFormula.vpmprId !==
+          curFormulaIdVal
+      )
         return;
       addForClearParadigmId(
         verbPersonMarkerFormulaForEdit.verbPersonMarkerFormula
           .verbPersonMarkerParadigmId
       );
-      if (!formDataPrepared) {
-        setFormDataPrepared(true);
+      if (!formDataPreparedRef.current) {
+        formDataPreparedRef.current = true;
         prepareFormDataForEdit(verbPersonMarkerFormulaForEdit);
       }
     } else {
-      if (!formDataPrepared) {
-        setFormDataPrepared(true);
-        prepareFormDataForEdit(null);
+      if (!formDataPreparedRef.current) {
+        formDataPreparedRef.current = true;
+        //ახალი ჩანაწერი ნაგულისხმევი მნიშვნელობებიდან მზადდება (და არა წინა ჩანაწერის frm-იდან)
+        prepareFormDataForEdit(
+          VerbPersonMarkerFormulaFormDataSchema.getDefault() as unknown as VerbPersonMarkerFormulaFormData
+        );
       }
     }
   }, [
     curFormulaIdVal,
     verbPersonMarkerParadigms,
-    formDataPrepared,
     curFormulaIdVal,
     loadingVerbPersonMarkerFormula,
     mdWorkingOnLoad,
@@ -456,7 +438,7 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
             workingOnDelete={deletingVerbPersonMarkerFormula}
             DeleteFailure={DeleteFailure}
             onDelete={() => {
-              if (!!curFormulaIdVal)
+              if (curFormulaIdVal)
                 deleteVerbPersonMarkerFormula({
                   vpmprId: curFormulaIdVal,
                   navigate,
@@ -543,11 +525,9 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
                 sortByDisplayMember={false}
                 getError={getError}
                 onChangeValue={(_, value) => {
-                  const newForm = JSON.parse(
-                    JSON.stringify(frm)
-                  ) as VerbPersonMarkerFormulaFormData;
-                  morphemes[index] = value;
-                  copyMorphemsToMainData(newForm, morphemes);
+                  const newMorphemes = [...morphemes];
+                  newMorphemes[index] = value;
+                  copyMorphemsToMainData(frm, newMorphemes);
                 }}
               />
             );

@@ -1,6 +1,6 @@
 //RootEdit.tsx
 
-import { useState, useEffect, useMemo, type FC } from "react";
+import { useEffect, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -51,11 +51,6 @@ import { ETableName } from "../masterData/tableNames";
 
 const RootEdit: FC = () => {
     const navigate = useNavigate();
-
-    //1. იდენტიფიკატორი
-    const [curRootIdVal, setCurRootIdVal] = useState<number | undefined>(
-        undefined
-    );
 
     const dispatch = useAppDispatch();
     const [LoadRootById, { isLoading: loadingRoot }] =
@@ -111,6 +106,11 @@ const RootEdit: FC = () => {
     //const fromParamsRootId = props.match.params.rootId;
     // const { baseName, page } = props.match.params;
     const { rootId: fromParamsRootId } = useParams<string>();
+
+    //1. იდენტიფიკატორი მისამართიდან
+    const curRootIdVal = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
+    //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+    const loadedIdRef = useRef<number | undefined>(undefined);
 
     // console.log("RootEdit fromParamsRootId=", fromParamsRootId);
     // console.log("RootEdit curRootIdVal=", curRootIdVal);
@@ -183,20 +183,20 @@ const RootEdit: FC = () => {
     //7. იდენტიფიკატორის ეფექტი
     useEffect(() => {
         // console.log("RootEdit useEffect Start");
-        const rootIdVal = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
         //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-        if (curRootIdVal !== rootIdVal) {
+        if (loadedIdRef.current !== curRootIdVal) {
             //შეცვლილა
             //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-            setCurRootIdVal(rootIdVal);
-            if (rootIdVal) {
+            loadedIdRef.current = curRootIdVal;
+            if (curRootIdVal) {
                 //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-                LoadRootById(rootIdVal);
+                LoadRootById(curRootIdVal);
+                //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+            } else {
+                //ახალი სარედაქტირებელი ობიექტის შექმნა
+                clearToDefaults();
                 return;
             }
-            //ახალი სარედაქტირებელი ობიექტის შექმნა
-            clearToDefaults();
-            return;
         }
 
         //აქ თუ მოვედით, ესეიგი იდენტიფიკატორი იგივეა და კომპონენტის თვისებები შეიცვალა
@@ -204,7 +204,14 @@ const RootEdit: FC = () => {
         //თუმცა მაინც უნდა დავრწმუნდეთ
         //ან თუ ახალი ჩანაწერი იქნება, ჩატვირთვას არ ველოდებით
         //ან თუ ჩატვირთვა კი დასრულდა, მაგრამ ჩატვირთულიობიექტი მაინც შევამოწმოთ
-        if (loadingRoot || !fromParamsRootId || !rootForEdit) return;
+        if (
+            loadingRoot ||
+            !fromParamsRootId ||
+            !rootForEdit ||
+            //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+            rootForEdit.root.rootId !== curRootIdVal
+        )
+            return;
 
         //ჩატვირთული ინფორმაცია მივცეთ ფორმის მენეჯერს
         // console.log("setFormData rootForEdit=", rootForEdit);

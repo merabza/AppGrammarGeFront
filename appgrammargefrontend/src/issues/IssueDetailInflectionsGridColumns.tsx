@@ -8,6 +8,10 @@ import { useCheckDetailMutation } from "../redux/api/issuesApi";
 import { issueDetailTypes } from "./IssueDetailsEnums";
 import type { IcheckDetailParameters } from "../redux/types/issuesTypes";
 import type { IGridColumn } from "../appcarcass/grid/GridViewTypes";
+import type {
+  IDerivationBranchLink,
+  IIssueDetailInflection,
+} from "./IssueTypes";
 
 export type fnIssueDetailInflectionsGridColumns = (
   issId: number
@@ -47,10 +51,11 @@ export function useIssueDetailInflectionsGridColumns(): [
         fieldName: "inflectionId",
         control: (
           <CustomColumn
-            onGetCell={(value, record) => {
+            onGetCell={(value, cellRecord) => {
+              const record = cellRecord as IIssueDetailInflection | undefined;
               return (
                 <Link to={`/inflEdit/${value}`}>
-                  {record.infName} ({record.infSamples})
+                  {record?.infName} ({record?.infSamples})
                 </Link>
               );
             }}
@@ -74,14 +79,15 @@ export function useIssueDetailInflectionsGridColumns(): [
         fieldName: "derivationBranches",
         control: (
           <CustomColumn
-            onGetCell={(value, record) => {
+            onGetCell={(value, cellRecord) => {
+              const record = cellRecord as IIssueDetailInflection | undefined;
               if (
                 record &&
                 record.derivationBranches &&
                 record.derivationBranches.length > 0
               ) {
                 return record.derivationBranches.map(
-                  (derItem: any, indx: number) => {
+                  (derItem: IDerivationBranchLink, indx: number) => {
                     return (
                       <span key={indx}>
                         {indx > 0 && "; "}

@@ -56,7 +56,10 @@ export function useIssuesFilterSort(): [
         ) => {
             const filterSortObject = {
                 tabWindowId,
-                tableName: (issueDetailTableNames as any)[detName],
+                tableName:
+                    issueDetailTableNames[
+                        detName as keyof typeof issueDetailTableNames
+                    ],
                 filterByFields: [] as IFilterField[], //ToDo ფილტრები ჯერ არ არის რეალიზებული
                 sortByFields: sortFields ?? ([] as ISortField[]),
             };

@@ -32,11 +32,9 @@ const Paradigm: FC<ParadigmProps> = (props) => {
 
     console.log("Paradigm props=", props);
 
-    const [currentInflectionlId, setcurrentInflectionlId] = useState<
-        number | null
-    >(null);
-    const [IsInflectionVerbComposition, setIsInflectionVerbComposition] =
-        useState<boolean | null | undefined>(null);
+    //მიმდინარე იდენტიფიკატორი და ტიპი პროპერტიებიდან მოდის
+    const currentInflectionlId = InflectionIdentifier;
+    const IsInflectionVerbComposition = InflectionVerbComposition;
 
     const [samples, setSamples] = useState<SamplePositionModel[] | null>(null);
 
@@ -79,6 +77,9 @@ const Paradigm: FC<ParadigmProps> = (props) => {
 
     const pronouns = mdataRepo[ETableName.Pronouns] as Pronoun[];
 
+    //პარადიგმა, რომლიდანაც ნიმუშების პოზიციები აიღეს
+    const [samplesParadigm, setSamplesParadigm] = useState<typeof paradigm>(null);
+
     // const { infId, ivcId } = useParams();
     // const infIdNumber = NzInt(infId);
     // const ivcIdNumber = NzInt(ivcId);
@@ -96,43 +97,23 @@ const Paradigm: FC<ParadigmProps> = (props) => {
 
     const tableNamesForLoad = useMemo(() => [ETableName.Pronouns], []);
 
+    //იდენტიფიკატორი ან ტიპი შეიცვალა: ჩავტვირთოთ პარადიგმა
     useEffect(() => {
-        //დავადგინოთ მიმდინარე იდენტიფიკატორი
-        if (
-            currentInflectionlId !== InflectionIdentifier ||
-            IsInflectionVerbComposition !== InflectionVerbComposition
-        ) {
-            if (currentInflectionlId !== InflectionIdentifier) {
-                setcurrentInflectionlId(InflectionIdentifier);
-            }
-            if (IsInflectionVerbComposition !== InflectionVerbComposition) {
-                setIsInflectionVerbComposition(InflectionVerbComposition);
-            }
-            if (InflectionVerbComposition) {
-                //console.log("Paradigm useEffect GetVerbCompositionParadigm ivcIdNumber=", ivcIdNumber);
-                getVerbCompositionParadigm(InflectionIdentifier);
-            } else {
-                //console.log("Paradigm useEffect GetParadigm infIdNumber=", infIdNumber);
-                getParadigm(InflectionIdentifier);
-            }
-        }
+        if (InflectionVerbComposition)
+            getVerbCompositionParadigm(InflectionIdentifier);
+        else getParadigm(InflectionIdentifier);
+    }, [InflectionIdentifier, InflectionVerbComposition]);
 
-        if (isParadigmLoading || isVerbCompositionParadigmLoading || !paradigm)
-            return;
-
-        //console.log("useEffect setSamples=", paradigm.samplePositions);
+    //ახლად ჩატვირთული პარადიგმიდან ავიღოთ ნიმუშების პოზიციები, რომლებსაც მომხმარებელი შემდეგ ცვლის
+    if (
+        !isParadigmLoading &&
+        !isVerbCompositionParadigmLoading &&
+        paradigm &&
+        paradigm !== samplesParadigm
+    ) {
+        setSamplesParadigm(paradigm);
         setSamples(paradigm.samplePositions);
-    }, [
-        InflectionIdentifier,
-        InflectionVerbComposition,
-        // getParadigm,
-        // getVerbCompositionParadigm,
-        currentInflectionlId,
-        IsInflectionVerbComposition,
-        isParadigmLoading,
-        isVerbCompositionParadigmLoading,
-        paradigm,
-    ]);
+    }
 
     const [checkLoadMdTables] = useCheckLoadMdTables();
 
@@ -239,7 +220,7 @@ const Paradigm: FC<ParadigmProps> = (props) => {
     console.log("Paradigm prdIspMorphemeNom=", prdIspMorphemeNom);
     console.log("Paradigm paradigm=", paradigm);
 
-    let isp = "";
+    const isp: string = "";
     // const ispMorpheme = paradigm.ispMorphemes.find(
     //     (item) => item.ispMorphemeNom === prdIspMorphemeNom
     // );
@@ -328,7 +309,7 @@ const Paradigm: FC<ParadigmProps> = (props) => {
                 )}
 
                 {/* {paradigm && paradigm.header && <h5>paradigm.header</h5>} */}
-                {paradigm && paradigm.notes && <p>paradigm.notes</p>}
+                {paradigm && paradigm.notes && <p>{paradigm.notes}</p>}
                 {paradigm && paradigm.segments && (
                     <ul>
                         {paradigm.segments.map((s, si) => (
@@ -366,6 +347,7 @@ const Paradigm: FC<ParadigmProps> = (props) => {
                                                             : ""
                                                     ) +
                                                     (prdShowhyphens &&
+                                                    isp !== "" &&
                                                     !isp.startsWith("-")
                                                         ? "-"
                                                         : "") +

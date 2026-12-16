@@ -1,6 +1,6 @@
 //PhoneticsOptionEdit.tsx
 
-import { useState, useEffect, useMemo, type FC } from "react";
+import { useState, useEffect, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import * as yup from "yup";
 
@@ -45,14 +45,16 @@ const PhoneticsOptionEdit: FC = () => {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
 
-    const [curPhoIdVal, setCurPhoIdVal] = useState<number | undefined>(
-        undefined
-    ); //1. იდენტიფიკატორი
     const [expandedActionIndex, setExpandedActionIndex] = useState<
         number | null
     >(null); //გახსნილი მოქმედების ნომერი
 
     const { phoId } = useParams<string>();
+
+    //1. იდენტიფიკატორი მისამართიდან
+    const curPhoIdVal = phoId ? parseInt(phoId) : 0;
+    //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+    const loadedIdRef = useRef<number | undefined>(undefined);
 
     //3. ეს არის ის ცხრილები, რომელზეც მოქმედებს ეს კონკრეტული რედაქტორი
     const tableNamesForClear = useMemo(
@@ -114,31 +116,38 @@ const PhoneticsOptionEdit: FC = () => {
 
     //7. იდენტიფიკატორის ეფექტი
     useEffect(() => {
-        const phoIdVal = phoId ? parseInt(phoId) : 0;
-
         //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-        if (curPhoIdVal !== phoIdVal) {
+        if (loadedIdRef.current !== curPhoIdVal) {
             //შეცვლილა
             //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-            setCurPhoIdVal(phoIdVal);
-            if (phoIdVal) {
+            loadedIdRef.current = curPhoIdVal;
+            if (curPhoIdVal) {
                 //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-                getOnePhoneticsOptionById(phoIdVal);
+                getOnePhoneticsOptionById(curPhoIdVal);
+                //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+            } else {
+                //ახალი სარედაქტირებელი ობიექტის შექმნა
+                clearToDefaults();
                 return;
             }
-            //ახალი სარედაქტირებელი ობიექტის შექმნა
-            clearToDefaults();
-            return;
         }
         //აქ თუ მოვედით, ესეიგი იდენტიფიკატორი იგივეა და კომპონენტის თვისებები შეიცვალა
         //ანუ სავარაუდოდ ჩატვირთვა დამთავრდა
         //თუმცა მაინც უნდა დავრწმუნდეთ
         //ან თუ ახალი ჩანაწერი იქნება, ჩატვირთვას არ ველოდებით
         //ან თუ ჩატვირთვა კი დასრულდა, მაგრამ ჩატვირთულიობიექტი მაინც შევამოწმოთ
-        if (loadingPhoneticsOption || !phoId || !phoneticsOptionForEdit) return;
+        if (
+            loadingPhoneticsOption ||
+            !phoId ||
+            !phoneticsOptionForEdit ||
+            //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+            phoneticsOptionForEdit.phoneticsOption.phoId !== curPhoIdVal
+        )
+            return;
 
         //ჩატვირთული ინფორმაცია მივცეთ ფორმის მენეჯერს
-        setFormData(phoneticsOptionForEdit);
+        //ღრმა ასლი: store-ის ჩანაწერი გაყინულია, ფორმა კი მის მასივებს ადგილზე ალაგებს და ცვლის
+        setFormData(JSON.parse(JSON.stringify(phoneticsOptionForEdit)) as PhoneticsOptionEditFormData);
     }, [curPhoIdVal, phoId, phoneticsOptionForEdit, loadingPhoneticsOption]);
 
     //10. საბმიტის ფუნქცია

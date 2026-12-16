@@ -1,6 +1,6 @@
 //RootDerivationTree.tsx
 
-import { useState, useEffect, useMemo, useCallback, type FC } from "react";
+import { useEffect, useMemo, useCallback, useRef, type FC } from "react";
 import { useParams } from "react-router-dom";
 import { Row, Col } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -38,11 +38,6 @@ import type {
 import { ETableName } from "../masterData/tableNames";
 
 const RootDerivationTree: FC = () => {
-  const [currentRootId, setCurrentRootId] = useState<number | null>(null);
-  const [currentDerivId, setCurrentDerivId] = useState<number | null>(null);
-  const [currentInflId, setCurrentInflId] = useState<number | null>(null);
-  const [currentIvcId, setCurrentIvcId] = useState<number | null>(null);
-
   const { rootId, dbrId, infId, ivcId } = useParams<string>();
 
   // console.log("RootDerivationTree useParams { rootId, dbrId, infId, ivcId }=", {
@@ -100,37 +95,25 @@ const RootDerivationTree: FC = () => {
     return flatMenu.find((f) => f.menLinkKey === menLinkKey);
   }, [flatMenu, menLinkKey]);
 
-  useEffect(() => {
-    const menuItem = isValidPage();
-    if (!menuItem) return;
+  //მისამართის იდენტიფიკატორები მოქმედებს მხოლოდ მაშინ, როცა გვერდი მენიუში არის
+  const pageIsValid = !!isValidPage();
+  const currentRootId = pageIsValid ? rootIdNumber : null;
+  const currentInflId = pageIsValid ? infIdNumber : null;
+  const currentIvcId = pageIsValid ? ivcIdNumber : null;
 
-    if (currentRootId !== rootIdNumber) {
-      setCurrentRootId(rootIdNumber);
-      LoadRootById(rootIdNumber);
-    }
-    if (currentDerivId !== dbrIdNumber) {
-      setCurrentDerivId(dbrIdNumber);
-      //console.log("RootDerivationTree useEffect dbrId=", dbrId)
-    }
-    if (currentInflId !== infIdNumber) {
-      setCurrentInflId(infIdNumber);
-      //console.log("RootDerivationTree useEffect dbrId=", dbrId)
-    }
-    if (currentIvcId !== ivcIdNumber) {
-      setCurrentIvcId(ivcIdNumber);
-      //console.log("RootDerivationTree useEffect ivcId=", ivcId)
+  //რომელი ძირის ჩატვირთვა დაიწყო უკვე
+  const loadedRootIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    //გვერდი ჯერ მენიუში არ ჩანს
+    if (currentRootId === null) return;
+
+    if (loadedRootIdRef.current !== currentRootId) {
+      loadedRootIdRef.current = currentRootId;
+      LoadRootById(currentRootId);
     }
   }, [
-    isMenuLoading,
-    flatMenu,
-    rootIdNumber,
-    dbrIdNumber,
-    infIdNumber,
-    ivcIdNumber,
     currentRootId,
-    currentDerivId,
-    currentInflId,
-    currentIvcId,
     // isValidPage,
     // LoadRootById,
   ]); //, autoscroll
@@ -226,8 +209,8 @@ const RootDerivationTree: FC = () => {
         )
       )
       .sort((a, b) =>
-        (!!a.dbrBaseName ? a.dbrBaseName : "").localeCompare(
-          !!b.dbrBaseName ? b.dbrBaseName : ""
+        (a.dbrBaseName ? a.dbrBaseName : "").localeCompare(
+          b.dbrBaseName ? b.dbrBaseName : ""
         )
       );
 
@@ -238,8 +221,8 @@ const RootDerivationTree: FC = () => {
         )
       )
       .sort((a, b) =>
-        (!!a.infName ? a.infName : "").localeCompare(
-          !!b.infName ? b.infName : ""
+        (a.infName ? a.infName : "").localeCompare(
+          b.infName ? b.infName : ""
         )
       );
 
@@ -250,8 +233,8 @@ const RootDerivationTree: FC = () => {
         )
       )
       .sort((a, b) =>
-        (!!a.infName ? a.infName : "").localeCompare(
-          !!b.infName ? b.infName : ""
+        (a.infName ? a.infName : "").localeCompare(
+          b.infName ? b.infName : ""
         )
       );
 
@@ -265,8 +248,8 @@ const RootDerivationTree: FC = () => {
               )
             )
             .sort((a, b) =>
-              (!!a.ivcName ? a.ivcName : "").localeCompare(
-                !!b.ivcName ? b.ivcName : ""
+              (a.ivcName ? a.ivcName : "").localeCompare(
+                b.ivcName ? b.ivcName : ""
               )
             );
           //console.log("RootDerivationTree subVerbInflection svi=", svi);

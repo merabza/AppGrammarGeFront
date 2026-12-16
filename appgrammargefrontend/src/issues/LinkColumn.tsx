@@ -4,6 +4,9 @@ import type { FC } from "react";
 import { Link } from "react-router-dom";
 import type { IRecord } from "./IssueTypes";
 
+//ბადის ჩანაწერი: isdId და სხვა ველები, რომელთაგანაც idFieldName-ით ბმულის იდენტიფიკატორი აიღება
+type LinkRecord = IRecord & Record<string, string | number | null | undefined>;
+
 type LinkColumnProps = {
   linkBase?: string;
   idFieldName?: string;
@@ -11,12 +14,12 @@ type LinkColumnProps = {
   index?: number;
   offset?: number;
   showRows?: number;
-  record?: any;
+  record?: LinkRecord;
   children?: React.ReactNode | string;
   onGetLink?: (record?: IRecord) => string;
   onGetLinkText?: (record?: IRecord) => string;
   onClick?: (
-    record?: any,
+    record?: LinkRecord,
     index?: number,
     offset?: number,
     showRows?: number

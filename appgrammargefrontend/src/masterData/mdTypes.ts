@@ -44,7 +44,7 @@ export interface Pronoun {
     // actantPronounsByGrammarCases: ActantPronounByGrammarCase[];
 }
 
-export interface classifierModel {}
+export type classifierModel = object;
 
 export interface PhoneticsChangeModel {
     phcId: number;
@@ -92,8 +92,6 @@ export interface Morpheme {
 export interface InflectionBlock {
     inbKey: string;
 }
-
-export interface InflectionType {}
 
 // export interface DerivationType {
 //   drtId: number;
@@ -171,8 +169,6 @@ export interface PhoneticsOption {
     phoName: string;
 }
 
-export interface Pronoun {}
-
 export interface InflectionType {
     iftId: number;
     morphemeGroupId: number;
@@ -216,19 +212,18 @@ export interface VerbPluralityType {
     vptId: number;
     sortId: number;
 }
-export interface VerbTransition {}
+export type VerbTransition = object;
 export interface VerbSeries {
     vsrId: number;
     sortId: number;
 }
-export interface VerbRow {}
+export type VerbRow = object;
 
-export interface VerbRowFilter {}
+export type VerbRowFilter = object;
 
-export interface VerbPluralityType {}
-export interface ActantGroups {}
-export interface VerbPersons {}
-export interface VerbNumbers {}
+export type ActantGroups = object;
+export type VerbPersons = object;
+export type VerbNumbers = object;
 export interface VerbPerson {
     vprId: number;
     sortId: number;
@@ -280,8 +275,6 @@ export interface NounNumber {
     sortId: number;
 }
 
-export interface MorphemeRangeByInflectionBlock {}
-
 export interface ActantPosition {
     apnId: number;
     sortId: number;
@@ -307,7 +300,7 @@ export interface AfterDominantPersonMarker {
     verbTypeId: number;
     verbSeriesId: number;
 }
-export interface ActantGrammarCase {}
+export type ActantGrammarCase = object;
 export interface ActantGroup {
     agrId: number;
     agrKey: string;

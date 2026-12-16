@@ -1,6 +1,6 @@
 //IssueWork.tsx
 
-import { useState, useEffect, type FC } from "react";
+import { useEffect, type FC } from "react";
 import moment from "moment";
 import { useParams } from "react-router-dom";
 import { useScroller } from "../appcarcass/hooks/useScroller";
@@ -22,9 +22,10 @@ import type { IGridColumn } from "../appcarcass/grid/GridViewTypes";
 import GridView from "../appcarcass/grid/GridView";
 
 const IssueWork: FC = () => {
-    const [curIssueIdVal, setCurIssueIdVal] = useState<number | null>(null); //1. იდენტიფიკატორი
 
     const { issueId } = useParams<string>();
+    //1. იდენტიფიკატორი მისამართიდან
+    const curIssueIdVal = issueId ? parseInt(issueId) : 0;
 
     const {
         issuesRepo,
@@ -47,24 +48,11 @@ const IssueWork: FC = () => {
     const [IssueDetailInflectionsGridColumns] =
         useIssueDetailInflectionsGridColumns();
     //7. იდენტიფიკატორის ეფექტი
+    //მისამართში იდენტიფიკატორი შეიცვალა
     useEffect(() => {
-        const issueIdVal = issueId ? parseInt(issueId) : 0;
-        // console.log("IssueWork useEffect issueIdVal=", issueIdVal);
-        // console.log("IssueWork useEffect curIssueIdVal=", curIssueIdVal);
-
-        //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-        if (curIssueIdVal !== issueIdVal) {
-            //შეცვლილა
-            //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-            setCurIssueIdVal(issueIdVal);
-            if (issueIdVal) {
-                //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-                checkLoadOneIssueById(issueIdVal);
-                return;
-            }
-            return;
-        }
-    }, [curIssueIdVal, issueId]);
+        //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
+        if (curIssueIdVal) checkLoadOneIssueById(curIssueIdVal);
+    }, [curIssueIdVal]);
 
     if (loadingIssueDetails || oneIssueLoading) {
         return <Loading />;
@@ -155,8 +143,8 @@ const IssueWork: FC = () => {
                                     <strong>
                                         {" "}
                                         {
-                                            (issueDetailTypesGeoNames as any)[
-                                                detName
+                                            issueDetailTypesGeoNames[
+                                                detName as keyof typeof issueDetailTypesGeoNames
                                             ]
                                         }
                                         :{" "}

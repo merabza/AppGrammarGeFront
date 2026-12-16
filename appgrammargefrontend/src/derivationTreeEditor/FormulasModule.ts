@@ -1,13 +1,60 @@
 //FormulasModule.ts
 
 //FormulasModule.ts
-import type { Morpheme, MorphemeRange } from "../masterData/mdTypes";
+import type {
+    InflectionBlock,
+    InflectionType,
+    Morpheme,
+    MorphemeRange,
+    MorphemeRangeByInflectionBlock,
+} from "../masterData/mdTypes";
 import type { Err } from "../appcarcass/redux/types/errorTypes";
 
 export interface FormulaFormDataType {
     error: Err | null;
     ranges: MorphemeRange[];
     morphemes: number[];
+}
+
+//ფლექსიის ბლოკის (inbKey) ფორმირებაში მონაწილე რანგები პოზიციების მიხედვით დალაგებული
+//undefined, თუ საჭირო ცხრილები ჯერ ჩატვირთული არ არის, ან ბლოკი, ან მისი ფლექსიის ტიპი ვერ მოიძებნა
+export function getInflectionBlockRanges(
+    inbKey: string,
+    inflectionBlocks: InflectionBlock[] | undefined,
+    inflectionTypes: InflectionType[] | undefined,
+    morphemeRangesByInflectionBlocks: MorphemeRangeByInflectionBlock[] | undefined,
+    morphemeRanges: MorphemeRange[] | undefined
+): MorphemeRange[] | undefined {
+    if (
+        !inflectionBlocks ||
+        !inflectionTypes ||
+        !morphemeRangesByInflectionBlocks ||
+        !morphemeRanges
+    )
+        return undefined;
+
+    //მოვძებნოთ ფლექსიის ბლოკის შესაბამისი ობიექტი
+    const inflectionBlock = inflectionBlocks.find((f) => f.inbKey === inbKey);
+    if (!inflectionBlock) return undefined;
+
+    //მოვძებნოთ ფლექსიის ტიპის შესაბამისი ობიექტი
+    const inflectionType = inflectionTypes.find(
+        (f) => f.iftId === inflectionBlock.inflectionTypeId
+    );
+    if (!inflectionType) return undefined;
+
+    //ამოვკრიბოთ იმ რანგების შესახებ ინფორმაცია, რომლებიც მონაწილეობენ ამ ბლოკის ფორმირებაში
+    const MorphemeRangeIdsByIB = morphemeRangesByInflectionBlocks
+        .filter((f) => f.inflectionBlockId === inflectionBlock.inbId)
+        .map((m) => m.morphemeRangeId);
+
+    return morphemeRanges
+        .filter(
+            (f) =>
+                f.morphemeGroupId === inflectionType.morphemeGroupId &&
+                MorphemeRangeIdsByIB.includes(f.mrId)
+        )
+        .sort((a, b) => a.mrPosition - b.mrPosition);
 }
 
 export function createFormulaFormData(
@@ -132,7 +179,8 @@ export function createFormulaFormData(
 
     //ძირითადი ობიექტის მორფემების იდენტიფიკატორის მასივიდან სათითაოდ მოვათავსოთ იდენტიფიკატორიები ფორმის მასივში
     //, index, arr
-    morphemeIds &&
+    //ახალი ჩანაწერის ნაგულისხმევ ფორმაში morphemeIds ცარიელი ტექსტია (""), ამიტომ შემოწმება falsy-ზეა
+    if (morphemeIds)
         morphemeIds.forEach((item) => {
             const morpheme = item
                 ? morphemesQuery.find((f) => f.mrpId === item)

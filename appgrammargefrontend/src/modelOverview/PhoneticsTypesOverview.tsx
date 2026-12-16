@@ -206,7 +206,7 @@ const PhoneticsTypesOverview: FC = () => {
                 phoneticsOptionsDataType.update) && (
                 <Link
                   to={`/phoneticsOptionEdit/${pho.phoId}`}
-                  className={!!bl ? "backLigth" : undefined}
+                  className={bl ? "backLigth" : undefined}
                 >
                   {pho.phoName}
                 </Link>
@@ -322,7 +322,7 @@ const PhoneticsTypesOverview: FC = () => {
                 phoneticsTypesDataType.update) && (
                 <Link
                   to={`/phoneticsTypeEdit/${pht.phtId}`}
-                  className={!!bl ? "backLigth" : undefined}
+                  className={bl ? "backLigth" : undefined}
                 >
                   {pht.phtName}
                 </Link>

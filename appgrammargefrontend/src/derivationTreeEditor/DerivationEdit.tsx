@@ -1,6 +1,6 @@
 //DerivationEdit.tsx
 
-import { useEffect, useState, useCallback, useMemo, type FC } from "react";
+import { useEffect, useCallback, useMemo, useRef, type FC } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Form, Row, Col } from "react-bootstrap";
 
@@ -60,8 +60,14 @@ import { ETableName } from "../masterData/tableNames";
 const DerivationEdit: FC = () => {
   const navigate = useNavigate();
 
-  //1. იდენტიფიკატორი
-  const [curDbrIdVal, setCurDbrIdVal] = useState<number | undefined>();
+  const { rootId: fromParamsRootId } = useParams<string>();
+  const { dbrId: fromParamsDbrId } = useParams<string>();
+
+  //1. იდენტიფიკატორები მისამართიდან
+  const currentRootId = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
+  const curDbrIdVal = fromParamsDbrId ? parseInt(fromParamsDbrId) : 0;
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
 
   const dispatch = useAppDispatch();
 
@@ -95,16 +101,6 @@ const DerivationEdit: FC = () => {
     ETableName.PhoneticsChangesQuery
   ] as PhoneticsChangeQueryModel[];
   const phoneticsTypes = mdLookupRepo[ETableName.PhoneticsTypes] as ILookup[];
-
-  const [currentRootId, setCurrentRootId] = useState<number | undefined>(
-    undefined
-  );
-  const [autoPhonetics, setAutoPhonetics] = useState<boolean>(false);
-
-  const [curRanges, setCurRanges] = useState<MorphemeRange[]>(
-    [] as MorphemeRange[]
-  );
-  const [curMorphemes, setCurMorphemes] = useState<number[]>([] as number[]);
 
   const { derivationBranchForEdit } = useAppSelector(
     (state) => state.derivationCrudState
@@ -208,16 +204,15 @@ const DerivationEdit: FC = () => {
     [morphemesQuery]
   );
 
-  const setderivationFormula = useCallback(
+  //დერივაციის ფორმულის მიხედვით: მორფემების ჯგუფის ავტომატური ფონეტიკა და ფორმულაში მონაწილე რანგები,
+  //ან შეცდომა, თუ რომელიმე საჭირო ობიექტი ვერ მოიძებნა; undefined, თუ საჭირო ცხრილები ჯერ ჩატვირთული არ არის
+  const getFormulaRanges = useCallback(
     (
-      curForm: DerivationBranchData,
-      newderivationFormulaId: number
-    ): DerivationBranchData | undefined => {
-      // console.log(
-      //   "DerivationEdit setderivationFormula derivationTypes=",
-      //   derivationTypes
-      // );
-
+      derivationFormulaId: number
+    ):
+      | { autoPhonetics: boolean; rangesInGroup: MorphemeRange[] }
+      | Err
+      | undefined => {
       //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
       if (
         !derivationTypes ||
@@ -227,73 +222,43 @@ const DerivationEdit: FC = () => {
         !derivationFormulas ||
         !morphemeGroups
       )
-        return curForm;
-
-      //დავამზადოთ ფორმის ახალი ობიექტი
-      const newForm = JSON.parse(
-        JSON.stringify(curForm)
-      ) as DerivationBranchData; // { ...curForm } as InflectionData;
-
-      // console.log("DerivationEdit setderivationFormula newForm=", newForm);
+        return undefined;
 
       //დერივაციის ფორმულის იდენტიფიკატორის მიხედვით მოხდეს დერივაციის ფორმულის პოვნა
       const derivationFormula = derivationFormulas.find(
-        (f) => f.dfId === newderivationFormulaId
+        (f) => f.dfId === derivationFormulaId
       );
-      if (!derivationFormula) {
-        dispatch(
-          setAlertClientRunTimeError({
-            errorCode: "FormulaNotFound",
-            errorMessage: "ფორმულა ვერ მოიძებნა",
-          } as Err)
-        );
-        return newForm;
-      }
-
-      // console.log(
-      //   "DerivationEdit setderivationFormula derivationFormula=",
-      //   derivationFormula
-      // );
+      if (!derivationFormula)
+        return {
+          errorCode: "FormulaNotFound",
+          errorMessage: "ფორმულა ვერ მოიძებნა",
+        } as Err;
 
       //დერივაციის ტიპის პოვნას აზრი აქვს მხოლოდ იმ შემთხვევაში, თუ დერივაციიც ტიპების ცხრილი ჩატვირთულია
       //მოვძებნოთ დერივაციის ტიპის შესაბამისი ობიექტი
       const derivType = derivationTypes.find(
         (f) => f.drtId === derivationFormula.derivationTypeId
       );
-      if (!derivType) {
-        dispatch(
-          setAlertClientRunTimeError({
-            errorCode: "DerivationTypeNotFound",
-            errorMessage: "დერივაციის ტიპი ვერ მოიძებნა",
-          } as Err)
-        );
-        return newForm;
-      }
-
-      // console.log("DerivationEdit setderivationFormula derivType=", derivType);
+      if (!derivType)
+        return {
+          errorCode: "DerivationTypeNotFound",
+          errorMessage: "დერივაციის ტიპი ვერ მოიძებნა",
+        } as Err;
 
       //დერივაციის ტიპის მიხედვით დადგინდეს მორფემების ჯგუფი
       const morphemeGroup = morphemeGroups.find(
         (mog) => mog.mogId === derivType.morphemeGroupId
       );
-      if (!morphemeGroup) {
-        dispatch(
-          setAlertClientRunTimeError({
-            errorCode: "MorphemeGroupNotFound",
-            errorMessage: "მორფემების ჯგუფი ვერ მოიძებნა",
-          } as Err)
-        );
-        return newForm;
-      }
+      if (!morphemeGroup)
+        return {
+          errorCode: "MorphemeGroupNotFound",
+          errorMessage: "მორფემების ჯგუფი ვერ მოიძებნა",
+        } as Err;
 
       interface MorfemeAndRange {
         morpheme: Morpheme;
         range: MorphemeRange;
       }
-      // console.log(
-      //   "DerivationEdit setderivationFormula morphemeGroup=",
-      //   morphemeGroup
-      // );
 
       //დავადგინოთ ფორმულაში არსებული მორფემების რანგები და ამოვარჩიოთ მათგან მხოლოდ ისინი,
       //რომლებიც არჩევითია და მითითებულია (-1) , ან ფუძეა და მითითებულია (1)
@@ -313,24 +278,12 @@ const DerivationEdit: FC = () => {
         )
         .map((m) => m.range.mrId);
 
-      // console.log(
-      //   "DerivationEdit setderivationFormula selectableRangeIds=",
-      //   selectableRangeIds
-      // );
-
-      setAutoPhonetics(morphemeGroup.mogAutoPhonetics);
-
       //ამოვკრიბოთ იმ რანგების შესახებ ინფორმაცია, რომლებიც მონაწილეობენ ამ ტიპის დერივაციის ფორმირებაში
       const morphemeRangeIdsByDT = morphemeRangesByDerivationTypes
         .filter(
           (f) => f.derivationTypeId === derivationFormula.derivationTypeId
         )
         .map((m) => m.morphemeRangeId);
-
-      // console.log(
-      //   "DerivationEdit setderivationFormula morphemeRangeIdsByDT=",
-      //   morphemeRangeIdsByDT
-      // );
 
       //დერივაციის ტიპში მითითებული ჯგუფის მიხედვით ამოვკრიბოთ რანგების შესაბამისი ობიექტები
       //თან გავითვალისწინოთ რომ ამ დერივაციის ტიპში ეს რანგი უნდა მონაწილეობდეს თუ არა
@@ -344,41 +297,7 @@ const DerivationEdit: FC = () => {
         )
         .sort((a, b) => a.mrPosition - b.mrPosition);
 
-      // console.log(
-      //   "DerivationEdit setderivationFormula rangesInGroup=",
-      //   rangesInGroup
-      // );
-
-      //დავაფიქსიროთ დერივაციის ტიპი
-      newForm.derivationBranch.derivationFormulaId = newderivationFormulaId;
-      const formulaFormDataType = createFormulaFormData(
-        curRanges,
-        curMorphemes,
-        rangesInGroup,
-        newForm.freeMorphemeIds,
-        morphemesQuery,
-        true
-      );
-
-      setCurMorphemes(formulaFormDataType.morphemes);
-      setCurRanges(formulaFormDataType.ranges);
-      if (formulaFormDataType.error)
-        dispatch(setAlertClientRunTimeError(formulaFormDataType.error));
-
-      // console.log(
-      //   "DerivationEdit setderivationFormula formulaFormDataType=",
-      //   formulaFormDataType
-      // );
-
-      // console.log("DerivationFormulaEdit setDerivationType newForm=", newForm);
-
-      const newFormWithMorphemes = copyMorphemsToMainData(
-        newForm,
-        formulaFormDataType.morphemes,
-        formulaFormDataType.ranges
-      );
-
-      return newFormWithMorphemes;
+      return { autoPhonetics: morphemeGroup.mogAutoPhonetics, rangesInGroup };
     },
     [
       derivationTypes,
@@ -387,15 +306,79 @@ const DerivationEdit: FC = () => {
       morphemesQuery,
       morphemeRangesByDerivationTypes,
       derivationFormulas,
-      copyMorphemsToMainData,
-      dispatch,
-      curMorphemes,
-      curRanges,
     ]
   );
 
-  const { rootId: fromParamsRootId } = useParams<string>();
-  const { dbrId: fromParamsDbrId } = useParams<string>();
+  //ფორმის ახალი ობიექტი მითითებული დერივაციის ფორმულით და მის რანგებზე გადანაწილებული თავისუფალი მორფემებით
+  const setderivationFormula = useCallback(
+    (
+      curForm: DerivationBranchData,
+      newderivationFormulaId: number
+    ): DerivationBranchData | undefined => {
+      const formulaRanges = getFormulaRanges(newderivationFormulaId);
+      //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
+      if (!formulaRanges) return curForm;
+
+      //დავამზადოთ ფორმის ახალი ობიექტი
+      const newForm = JSON.parse(
+        JSON.stringify(curForm)
+      ) as DerivationBranchData; // { ...curForm } as InflectionData;
+
+      if ("errorCode" in formulaRanges) {
+        dispatch(setAlertClientRunTimeError(formulaRanges));
+        return newForm;
+      }
+
+      //დავაფიქსიროთ დერივაციის ტიპი
+      newForm.derivationBranch.derivationFormulaId = newderivationFormulaId;
+      const formulaFormDataType = createFormulaFormData(
+        [],
+        [],
+        formulaRanges.rangesInGroup,
+        newForm.freeMorphemeIds,
+        morphemesQuery,
+        true
+      );
+
+      if (formulaFormDataType.error)
+        dispatch(setAlertClientRunTimeError(formulaFormDataType.error));
+
+      return copyMorphemsToMainData(
+        newForm,
+        formulaFormDataType.morphemes,
+        formulaFormDataType.ranges
+      );
+    },
+    [getFormulaRanges, morphemesQuery, copyMorphemsToMainData, dispatch]
+  );
+
+  //ფორმულის რანგები, მათში მორფემები და ავტომატური ფონეტიკა ფორმის მიმდინარე მონაცემებიდან გამოითვლება
+  const { curRanges, curMorphemes, autoPhonetics } = useMemo(() => {
+    const notReady = {
+      curRanges: [] as MorphemeRange[],
+      curMorphemes: [] as number[],
+      autoPhonetics: false,
+    };
+    if (!frm || !frm.derivationBranch || !frm.freeMorphemeIds || !morphemesQuery)
+      return notReady;
+    const formulaRanges = getFormulaRanges(
+      frm.derivationBranch.derivationFormulaId
+    );
+    if (!formulaRanges || "errorCode" in formulaRanges) return notReady;
+    const formulaFormDataType = createFormulaFormData(
+      [],
+      [],
+      formulaRanges.rangesInGroup,
+      frm.freeMorphemeIds,
+      morphemesQuery,
+      true
+    );
+    return {
+      curRanges: formulaFormDataType.ranges,
+      curMorphemes: formulaFormDataType.morphemes,
+      autoPhonetics: formulaRanges.autoPhonetics,
+    };
+  }, [frm, getFormulaRanges, morphemesQuery]);
 
   const [getOneDerivationBranchById, { isLoading: loadingDerivationBranch }] =
     useLazyGetOneDerivationBranchByIdQuery();
@@ -403,33 +386,25 @@ const DerivationEdit: FC = () => {
 
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    //დავადგინოთ ძირის იდენტიფიკატორი
-    const rootIdVal = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
-    if (currentRootId !== rootIdVal) setCurrentRootId(rootIdVal);
-
-    //დავადგინოთ დერივაციის იდენტიფიკატორი
-    const dbrIdVal = fromParamsDbrId ? parseInt(fromParamsDbrId) : 0;
-
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curDbrIdVal !== dbrIdVal) {
+    if (loadedIdRef.current !== curDbrIdVal) {
       //შეცვლილა
 
       //გავასუფთავოთ შეცდომები, სანამ ახლების დაგროვებას დავიწყებთ
       dispatch(clearAllAlerts());
 
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurDbrIdVal(dbrIdVal);
-      if (dbrIdVal) {
+      loadedIdRef.current = curDbrIdVal;
+      if (curDbrIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        //console.log("DerivationEdit getOneDerivationBranchById dbrIdVal=", dbrIdVal);
-        getOneDerivationBranchById(dbrIdVal);
-        checkLoadRootsByBranchId(dbrIdVal);
+        getOneDerivationBranchById(curDbrIdVal);
+        checkLoadRootsByBranchId(curDbrIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
         return;
       }
-
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      return;
     }
 
     //აქ თუ მოვედით, ესეიგი იდენტიფიკატორი იგივეა და კომპონენტის თვისებები შეიცვალა
@@ -441,6 +416,8 @@ const DerivationEdit: FC = () => {
       loadingDerivationBranch ||
       !fromParamsDbrId ||
       !derivationBranchForEdit ||
+      //ჩატვირთული ჩანაწერი სხვა (წინა) დერივაციისაა
+      derivationBranchForEdit.derivationBranch.dbrId !== curDbrIdVal ||
       mdWorkingOnLoad ||
       Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||
       !derivationTypes ||
@@ -461,7 +438,6 @@ const DerivationEdit: FC = () => {
     );
     if (newForm) setFormData(newForm);
   }, [
-    currentRootId,
     curDbrIdVal,
     fromParamsRootId,
     fromParamsDbrId,
@@ -690,18 +666,12 @@ const DerivationEdit: FC = () => {
                 autoPhonetics={autoPhonetics}
                 predecessors={frm.derivationPredecessors}
                 onMorphemeChange={(index, value) => {
-                  let newForm = JSON.parse(
-                    JSON.stringify(frm)
-                  ) as DerivationBranchData;
-                  //let newForm = { ...frm };
-                  curMorphemes[index] = value;
-                  newForm = copyMorphemsToMainData(
-                    newForm,
-                    curMorphemes,
-                    curRanges
+                  const newMorphemes = [...curMorphemes];
+                  newMorphemes[index] = value;
+                  //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
+                  setFormData(
+                    copyMorphemsToMainData(frm, newMorphemes, curRanges)
                   );
-                  // //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-                  setFormData(newForm);
                 }}
                 onPredecessorChange={(baseNom, item) => {
                   //console.log("DerivationEdit.js BasesAndFreeMorphemes onPredecessorChange {baseNom, item}=", {baseNom, item})

@@ -1,6 +1,6 @@
 //DerivationFormulaEdit.tsx
 
-import { useState, useEffect, useCallback, useMemo, type FC } from "react";
+import { useEffect, useCallback, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
 import type {
@@ -48,9 +48,6 @@ import { ETableName } from "../masterData/tableNames";
 const DerivationFormulaEdit: FC = () => {
   const navigate = useNavigate();
 
-  //1. იდენტიფიკატორი
-  const [curDfIdVal, setCurDfIdVal] = useState<number | undefined>(undefined);
-
   const dispatch = useAppDispatch();
 
   const { mdataRepo, mdWorkingOnLoad, mdWorkingOnLoadingTables } =
@@ -69,11 +66,6 @@ const DerivationFormulaEdit: FC = () => {
   const morphemeRangesByDerivationTypes = mdataRepo[
     ETableName.MorphemeRangesByDerivationTypes
   ] as MorphemeRangeByDerivationType[];
-  const [morphemes, setMorphemes] = useState<number[]>([] as number[]);
-
-  // console.log("DerivationFormulaEdit morphemes=", morphemes);
-
-  const [ranges, setRanges] = useState<MorphemeRange[]>([] as MorphemeRange[]);
   const dataTypesState = useAppSelector((state) => state.dataTypesState);
   const dataTypes = dataTypesState.dataTypes as Array<DataTypeFfModel>;
   const [clearTables] = useClearTablesFromRepo();
@@ -164,11 +156,9 @@ const DerivationFormulaEdit: FC = () => {
     [morphemesQuery]
   );
 
-  const setDerivationType = useCallback(
-    (
-      curForm: DerivationFormulaFormData,
-      newDerivationTypeId: number
-    ): DerivationFormulaFormData | undefined => {
+  //დერივაციის ტიპის მიხედვით იმ რანგების პოვნა, რომლებიც მონაწილეობენ ამ ტიპის დერივაციის ფორმირებაში
+  const getRangesInGroup = useCallback(
+    (derivationTypeId: number): MorphemeRange[] | undefined => {
       //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
       if (
         !derivationTypes ||
@@ -178,82 +168,29 @@ const DerivationFormulaEdit: FC = () => {
       )
         return;
 
-      //დავამზადოთ ფორმის ახალი ობიექტი
-      const newForm = JSON.parse(
-        JSON.stringify(curForm)
-      ) as DerivationFormulaFormData; // { ...curForm } as InflectionData;
       //დერივაციის ტიპის პოვნას აზრი აქვს მხოლოდ იმ შემთხვევაში, თუ დერივაციიც ტიპების ცხრილი ჩატვირთულია
       //მოვძებნოთ დერივაციის ტიპის შესაბამისი ობიექტი
       const derivType = derivationTypes.find(
-        (f) => f.drtId === newDerivationTypeId
+        (f) => f.drtId === derivationTypeId
       );
 
       if (!derivType) return;
 
       //ამოვკრიბოთ იმ რანგების შესახებ ინფორმაცია, რომლებიც მონაწილეობენ ამ ტიპის დერივაციის ფორმირებაში
       const MorphemeRangeIdsByDT = morphemeRangesByDerivationTypes
-        .filter((f) => f.derivationTypeId === newDerivationTypeId)
+        .filter((f) => f.derivationTypeId === derivationTypeId)
         .map((m) => m.morphemeRangeId);
       //დერივაციის ტიპში მითითებული ჯგუფის მიხედვით ამოვკრიბოთ რანგების შესაბამისი ობიექტები
       //თან გავითვალისწინოთ რომ ამ დერივაციის ტიპში ეს რანგი უნდა მონაწილეობდეს თუ არა
-      const rangesInGroup = morphemeRanges
+      return morphemeRanges
         .filter(
           (f) =>
             f.morphemeGroupId === derivType.morphemeGroupId &&
             MorphemeRangeIdsByDT.includes(f.mrId)
         )
         .sort((a, b) => a.mrPosition - b.mrPosition);
-
-      // console.log(
-      //   "DerivationFormulaEdit setDerivationType MorphemeRangeIdsByDT=",
-      //   MorphemeRangeIdsByDT
-      // );
-
-      // console.log(
-      //   "DerivationFormulaEdit setDerivationType rangesInGroup=",
-      //   rangesInGroup
-      // );
-
-      // console.log(
-      //   "DerivationFormulaEdit setDerivationType newDerivationTypeId=",
-      //   newDerivationTypeId
-      // );
-
-      //დავაფიქსიროთ დერივაციის ტიპი
-      newForm.derivationFormula.derivationTypeId = newDerivationTypeId;
-
-      const formulaFormDataType = createFormulaFormData(
-        ranges,
-        morphemes,
-        rangesInGroup,
-        newForm.morphemeIds,
-        morphemesQuery
-      );
-
-      // console.log(
-      //   "DerivationFormulaEdit formulaFormDataType.morphemes=",
-      //   formulaFormDataType.morphemes
-      // );
-      // console.log(
-      //   "DerivationFormulaEdit formulaFormDataType.ranges=",
-      //   formulaFormDataType.ranges
-      // );
-      setMorphemes(formulaFormDataType.morphemes);
-      setRanges(formulaFormDataType.ranges);
-
-      //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-
-      // console.log("DerivationFormulaEdit setDerivationType newForm=", newForm);
-      const newFormWithMorphemes = copyMorphemsToMainData(
-        newForm,
-        formulaFormDataType.morphemes
-      );
-
-      return newFormWithMorphemes;
     },
     [
-      morphemes,
-      ranges,
       derivationTypes,
       morphemeRanges,
       morphemesQuery,
@@ -261,25 +198,77 @@ const DerivationFormulaEdit: FC = () => {
     ]
   );
 
+  //ფორმის ახალი ობიექტი მითითებული დერივაციის ტიპით და ამ ტიპის რანგებზე გადანაწილებული მორფემებით
+  const setDerivationType = useCallback(
+    (
+      curForm: DerivationFormulaFormData,
+      newDerivationTypeId: number
+    ): DerivationFormulaFormData | undefined => {
+      const rangesInGroup = getRangesInGroup(newDerivationTypeId);
+      if (!rangesInGroup) return;
+
+      //დავამზადოთ ფორმის ახალი ობიექტი
+      const newForm = JSON.parse(
+        JSON.stringify(curForm)
+      ) as DerivationFormulaFormData; // { ...curForm } as InflectionData;
+
+      //დავაფიქსიროთ დერივაციის ტიპი
+      newForm.derivationFormula.derivationTypeId = newDerivationTypeId;
+
+      const formulaFormDataType = createFormulaFormData(
+        [],
+        [],
+        rangesInGroup,
+        newForm.morphemeIds,
+        morphemesQuery
+      );
+
+      return copyMorphemsToMainData(newForm, formulaFormDataType.morphemes);
+    },
+    [getRangesInGroup, morphemesQuery, copyMorphemsToMainData]
+  );
+
+  //რანგები და მათში მორფემები ფორმის მიმდინარე მონაცემებიდან გამოითვლება
+  const formulaFormDataType = useMemo(() => {
+    if (!frm || !frm.morphemeIds || !morphemesQuery) return undefined;
+    const rangesInGroup = getRangesInGroup(
+      frm.derivationFormula.derivationTypeId
+    );
+    if (!rangesInGroup) return undefined;
+    return createFormulaFormData(
+      [],
+      [],
+      rangesInGroup,
+      frm.morphemeIds,
+      morphemesQuery
+    );
+  }, [frm, getRangesInGroup, morphemesQuery]);
+  const ranges = formulaFormDataType?.ranges ?? [];
+  const morphemes = formulaFormDataType?.morphemes ?? [];
+
   const { dfId: fromParamsDfId } = useParams<string>();
+
+  //1. იდენტიფიკატორი მისამართიდან
+  const curDfIdVal = fromParamsDfId ? parseInt(fromParamsDfId) : 0;
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
 
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    const dfIdVal = fromParamsDfId ? parseInt(fromParamsDfId) : 0;
-
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curDfIdVal !== dfIdVal) {
+    if (loadedIdRef.current !== curDfIdVal) {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurDfIdVal(dfIdVal);
-      if (dfIdVal) {
+      loadedIdRef.current = curDfIdVal;
+      if (curDfIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        getOneDerivationFormulaById(dfIdVal);
+        getOneDerivationFormulaById(curDfIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
         return;
       }
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      return;
     }
 
     //აქ თუ მოვედით, ესეიგი იდენტიფიკატორი იგივეა და კომპონენტის თვისებები შეიცვალა
@@ -291,6 +280,8 @@ const DerivationFormulaEdit: FC = () => {
       loadingDerivationFormula ||
       !curDfIdVal ||
       !derivationFormulaForEdit ||
+      //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+      derivationFormulaForEdit.derivationFormula.dfId !== curDfIdVal ||
       mdWorkingOnLoad ||
       Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||
       !derivationTypes ||
@@ -414,7 +405,7 @@ const DerivationFormulaEdit: FC = () => {
             workingOnDelete={deletingDerivationFormula}
             DeleteFailure={DeleteFailure}
             onDelete={() => {
-              if (!!curDfIdVal)
+              if (curDfIdVal)
                 deleteDerivationFormula({
                   dfId: curDfIdVal,
                   navigate,
@@ -441,7 +432,8 @@ const DerivationFormulaEdit: FC = () => {
             displayMember="drtName"
             getError={getError}
             onChangeValue={(_, value) => {
-              setDerivationType(frm, value);
+              const newForm = setDerivationType(frm, value);
+              if (newForm) setFormData(newForm);
             }}
             firstItem={{ id: 0, name: "აირჩიეთ დერივაციის ტიპი" }}
           />
@@ -492,13 +484,10 @@ const DerivationFormulaEdit: FC = () => {
                 sortByDisplayMember={false}
                 getError={getError}
                 onChangeValue={(_, value) => {
-                  const newForm = JSON.parse(
-                    JSON.stringify(frm)
-                  ) as DerivationFormulaFormData;
-
-                  morphemes[index] = value;
-                  // //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-                  copyMorphemsToMainData(newForm, morphemes);
+                  const newMorphemes = [...morphemes];
+                  newMorphemes[index] = value;
+                  //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
+                  setFormData(copyMorphemsToMainData(frm, newMorphemes));
                 }}
               />
             );

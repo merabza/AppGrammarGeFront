@@ -1,6 +1,6 @@
 //TextBoxAutoComplete.tsx
 
-import React, { useState, useEffect, useRef, type FC } from "react";
+import React, { useState, useRef, type FC } from "react";
 import { FormControl } from "react-bootstrap";
 import { useInterval } from "../appcarcass/hooks/useInterval";
 import { useOnClickOutside } from "../appcarcass/hooks/useOnClickOutside";
@@ -63,14 +63,12 @@ const TextBoxAutoComplete: FC<TextBoxAutoCompleteProps> = (props) => {
 
     const delay = 500;
 
-    useEffect(() => {
-        if (currentValue === value) return;
+    //გარედან მოწოდებული მნიშვნელობა შეიცვალა: საძიებო ტექსტი ახალ მნიშვნელობას მივუსადაგოთ
+    if (currentValue !== value) {
         setCurrentValue(value);
         if (value && getTextByValue && value > 0)
             setSearchText(getTextByValue(value));
-        //console.log("TextBoxAutoComplete useEffect value=", value);
-        //console.log("TextBoxAutoComplete useEffect searchText=", searchText);
-    }, [value, currentValue, getTextByValue]);
+    }
 
     //console.log("TextBoxAutoComplete strat isModalOpen=", isModalOpen);
     //console.log("TextBoxAutoComplete strat searchValue=", searchText);
@@ -117,7 +115,7 @@ const TextBoxAutoComplete: FC<TextBoxAutoCompleteProps> = (props) => {
     function handleKeyup(e: React.KeyboardEvent) {
         if (!memodict[searchText]) return;
         const ddListLength = memodict[searchText].length;
-        var focus = -1;
+        let focus: number;
         if (e.key === "ArrowDown") {
             /*If the arrow DOWN key is pressed,
       increase the currentFocus variable:*/

@@ -1,6 +1,6 @@
 //PhoneticsTypeEdit.tsx
 
-import { useState, useEffect, useMemo, type FC } from "react";
+import { useState, useEffect, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import * as yup from "yup";
 import { useNavigate, useParams } from "react-router-dom";
@@ -47,12 +47,16 @@ const PhoneticsTypeEdit: FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const [curPhtIdVal, setCurPhtIdVal] = useState<number | undefined>(undefined); //1. იდენტიფიკატორი
   const [expandedProhibitionIndex, setExpandedProhibitionIndex] = useState<
     number | null
   >(null); //გახსნილი აკრძალვის ნომერი
 
   const { phtId } = useParams<string>();
+
+  //1. იდენტიფიკატორი მისამართიდან
+  const curPhtIdVal = phtId ? parseInt(phtId) : 0;
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
 
   //3. ეს არის ის ცხრილები, რომელზეც მოქმედებს ეს კონკრეტული რედაქტორი
   const tableNamesForClear = useMemo(
@@ -124,22 +128,22 @@ const PhoneticsTypeEdit: FC = () => {
 
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    const phtIdVal = phtId ? parseInt(phtId) : 0;
-    //console.log("PhoneticsTypeEdit useEffect phtIdVal=", phtIdVal);
+    //console.log("PhoneticsTypeEdit useEffect curPhtIdVal=", curPhtIdVal);
 
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curPhtIdVal !== phtIdVal) {
+    if (loadedIdRef.current !== curPhtIdVal) {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurPhtIdVal(phtIdVal);
-      if (phtIdVal) {
+      loadedIdRef.current = curPhtIdVal;
+      if (curPhtIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        getOnePhoneticsTypeById(phtIdVal);
+        getOnePhoneticsTypeById(curPhtIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
         return;
       }
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      return;
     }
 
     //აქ თუ მოვედით, ესეიგი იდენტიფიკატორი იგივეა და კომპონენტის თვისებები შეიცვალა
@@ -147,10 +151,18 @@ const PhoneticsTypeEdit: FC = () => {
     //თუმცა მაინც უნდა დავრწმუნდეთ
     //ან თუ ახალი ჩანაწერი იქნება, ჩატვირთვას არ ველოდებით
     //ან თუ ჩატვირთვა კი დასრულდა, მაგრამ ჩატვირთული ობიექტი მაინც შევამოწმოთ
-    if (loadingPhoneticsType || !phtId || !phoneticsTypeForEdit) return;
+    if (
+      loadingPhoneticsType ||
+      !phtId ||
+      !phoneticsTypeForEdit ||
+      //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+      phoneticsTypeForEdit.phoneticsType.phtId !== curPhtIdVal
+    )
+      return;
 
     //ჩატვირთული ინფორმაცია მივცეთ ფორმის მენეჯერს
-    setFormData(phoneticsTypeForEdit);
+    //ღრმა ასლი: store-ის ჩანაწერი გაყინულია, ფორმა კი მის მასივებს ადგილზე ალაგებს და ცვლის
+    setFormData(JSON.parse(JSON.stringify(phoneticsTypeForEdit)) as PhoneticsTypeEditFormData);
   }, [curPhtIdVal, phtId, phoneticsTypeForEdit, loadingPhoneticsType]);
 
   //10. საბმიტის ფუნქცია
@@ -252,7 +264,7 @@ const PhoneticsTypeEdit: FC = () => {
             workingOnDelete={workingOnDeletePhoneticsType}
             DeleteFailure={DeleteFailure}
             onDelete={() => {
-              if (!!curPhtIdVal)
+              if (curPhtIdVal)
                 deletePhoneticsType({
                   phtId: curPhtIdVal,
                   navigate,
@@ -526,7 +538,7 @@ const PhoneticsTypeEdit: FC = () => {
               const newFrm = JSON.parse(
                 JSON.stringify(frm)
               ) as PhoneticsTypeEditFormData;
-              let newPtp = yup
+              const newPtp = yup
                 .reach(
                   phoneticsTypeEditFormDataSchema,
                   "phoneticsTypeProhibitions[0]"

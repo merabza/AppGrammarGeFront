@@ -1,6 +1,6 @@
 //issuesTypes.ts
 
-export interface IIssue {}
+export type IIssue = object;
 
 export interface OneIssueFullModel {
     issId: number;

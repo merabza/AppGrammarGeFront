@@ -1,6 +1,6 @@
 //VerbRowParadigmFormulaEdit.tsx
 
-import { useState, useEffect, useCallback, useMemo, type FC } from "react";
+import { useEffect, useCallback, useMemo, useRef, type FC } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
 import type {
@@ -23,7 +23,10 @@ import {
 } from "./VerbParadigmFormulaData";
 import { useClearTablesFromRepo } from "../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo";
 import { clearVerbParadigmFormulas } from "../redux/slices/modelDataSlice";
-import { createFormulaFormData } from "../derivationTreeEditor/FormulasModule";
+import {
+  createFormulaFormData,
+  getInflectionBlockRanges,
+} from "../derivationTreeEditor/FormulasModule";
 import { NzInt } from "../appcarcass/common/myFunctions";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -75,9 +78,6 @@ const VerbRowParadigmFormulaEdit: FC = () => {
     ETableName.MorphemeRangesByInflectionBlocks
   ] as MorphemeRangeByInflectionBlock[];
 
-  const [morphemes, setMorphemes] = useState<number[]>([] as number[]);
-  const [ranges, setRanges] = useState<MorphemeRange[]>([] as MorphemeRange[]);
-
   const dataTypesState = useAppSelector((state) => state.dataTypesState);
   const dataTypes = dataTypesState.dataTypes as Array<DataTypeFfModel>;
 
@@ -90,15 +90,11 @@ const VerbRowParadigmFormulaEdit: FC = () => {
     (state) => state.verbParadigmFormulasCrudState
   );
 
-  //1. იდენტიფიკატორი
-  const [curFormulaIdVal, setCurFormulaIdVal] = useState<number | undefined>(
-    undefined
-  );
-  const [paradigmIdsForClear, setParadigmIdsForClear] = useState<number[]>(
-    [] as number[]
-  );
+  //ჩატვირთული ფორმულების პარადიგმები, რომელთა ფორმულებიც შენახვის ან წაშლის შემდეგ უნდა გასუფთავდეს
+  const paradigmIdsForClearRef = useRef<number[]>([]);
 
-  const [formDataPrepared, setFormDataPrepared] = useState(false);
+  //ფორმა მიმდინარე იდენტიფიკატორისთვის უკვე მომზადდა
+  const formDataPreparedRef = useRef(false);
 
   const [clearTables] = useClearTablesFromRepo();
 
@@ -162,7 +158,7 @@ const VerbRowParadigmFormulaEdit: FC = () => {
 
   function clearUsedTables() {
     clearTables(tableNamesForClear, tableNamesForLoad);
-    dispatch(clearVerbParadigmFormulas(paradigmIdsForClear));
+    dispatch(clearVerbParadigmFormulas(paradigmIdsForClearRef.current));
   }
 
   const copyMorphemsToMainData = useCallback(
@@ -186,116 +182,93 @@ const VerbRowParadigmFormulaEdit: FC = () => {
     [morphemesQuery, setFormData]
   );
 
-  const addForClearParadigmId = useCallback(
-    (paradigmId: number) => {
-      if (paradigmIdsForClear.includes(paradigmId)) return;
-      const newParadigmIdsForClear = [...paradigmIdsForClear, paradigmId];
-      setParadigmIdsForClear(newParadigmIdsForClear);
-    },
-    [paradigmIdsForClear]
+  const addForClearParadigmId = useCallback((paradigmId: number) => {
+    if (paradigmIdsForClearRef.current.includes(paradigmId)) return;
+    paradigmIdsForClearRef.current = [
+      ...paradigmIdsForClearRef.current,
+      paradigmId,
+    ];
+  }, []);
+
+  //ფლექსიის ბლოკის ფორმირებაში მონაწილე რანგები
+  const rangesInGroup = useMemo(
+    () =>
+      getInflectionBlockRanges(
+        "VerbRowsBlock",
+        inflectionBlocks,
+        inflectionTypes,
+        morphemeRangesByInflectionBlocks,
+        morphemeRanges
+      ),
+    [
+      inflectionBlocks,
+      inflectionTypes,
+      morphemeRangesByInflectionBlocks,
+      morphemeRanges,
+    ]
   );
 
+  //რანგები და მათში მორფემები ფორმის მიმდინარე მონაცემებიდან გამოითვლება
+  const formulaFormDataType = useMemo(() => {
+    if (!frm || !frm.morphemeIds || !rangesInGroup || !morphemesQuery)
+      return undefined;
+    return createFormulaFormData(
+      [],
+      [],
+      rangesInGroup,
+      frm.morphemeIds,
+      morphemesQuery,
+      false,
+      true
+    );
+  }, [frm, rangesInGroup, morphemesQuery]);
+  const ranges = formulaFormDataType?.ranges ?? [];
+  const morphemes = formulaFormDataType?.morphemes ?? [];
+
   const prepareFormDataForEdit = useCallback(
-    (forForm: VerbParadigmFormulaFormData | null) => {
-      const newForm = forForm
-        ? forForm
-        : (JSON.parse(JSON.stringify(frm)) as VerbParadigmFormulaFormData);
+    (newForm: VerbParadigmFormulaFormData) => {
+      if (!rangesInGroup) return;
 
-      //მოვძებნოთ ფლექსიის ბლოკის შესაბამისი ობიექტი
-      const inflectionBlock = inflectionBlocks.find(
-        (f) => f.inbKey === "VerbRowsBlock"
-      );
-
-      if (!inflectionBlock) return;
-      // console.log(
-      //   "VerbParadigmFormulaEdit prepareFormDataForEdit inflectionBlock=",
-      //   inflectionBlock
-      // );
-      // console.log(
-      //   "VerbParadigmFormulaEdit prepareFormDataForEdit inflectionTypes=",
-      //   inflectionTypes
-      // );
-
-      //ფლექსიის ტიპის პოვნას აზრი აქვს მხოლოდ იმ შემთხვევაში, თუ ფლექსიის ტიპების ცხრილი ჩატვირთულია
-      //მოვძებნოთ ფლექსიის ტიპის შესაბამისი ობიექტი
-      const inflectionType = inflectionTypes.find(
-        (f) => f.iftId === inflectionBlock.inflectionTypeId
-      );
-
-      // console.log(
-      //   "VerbParadigmFormulaEdit prepareFormDataForEdit inflectionType=",
-      //   inflectionType
-      // );
-
-      if (!inflectionType) return;
-
-      //ამოვკრიბოთ იმ რანგების შესახებ ინფორმაცია, რომლებიც მონაწილეობენ ამ ტიპის დერივაციის ფორმირებაში
-      const MorphemeRangeIdsByIB = morphemeRangesByInflectionBlocks
-        .filter((f) => f.inflectionBlockId === inflectionBlock.inbId)
-        .map((m) => m.morphemeRangeId);
-
-      const newRangesInGroup = morphemeRanges
-        .filter(
-          (f) =>
-            f.morphemeGroupId === inflectionType.morphemeGroupId &&
-            MorphemeRangeIdsByIB.includes(f.mrId)
-        )
-        .sort((a, b) => a.mrPosition - b.mrPosition);
-
-      const formulaFormDataType = createFormulaFormData(
-        ranges,
-        morphemes,
-        newRangesInGroup,
+      const preparedFormulaFormData = createFormulaFormData(
+        [],
+        [],
+        rangesInGroup,
         newForm.morphemeIds,
         morphemesQuery,
         false,
         true
       );
 
-      // console.log(
-      //   "VerbParadigmFormulaEdit prepareFormDataForEdit formulaFormDataType=",
-      //   formulaFormDataType
-      // );
-      setMorphemes(formulaFormDataType.morphemes);
-      setRanges(formulaFormDataType.ranges);
-
       //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-      //console.log("VerbRowParadigmFormulaEdit prepareFormDataForEdit newForm=", newForm);
-      copyMorphemsToMainData(newForm, formulaFormDataType.morphemes);
+      copyMorphemsToMainData(newForm, preparedFormulaFormData.morphemes);
     },
-    [
-      morphemesQuery,
-      frm,
-      ranges,
-      morphemes,
-      inflectionBlocks,
-      inflectionTypes,
-      morphemeRanges,
-      morphemeRangesByInflectionBlocks,
-    ]
+    [rangesInGroup, morphemesQuery, copyMorphemsToMainData]
   );
 
   const { formulaId: fromParamsformulaId } = useParams<string>();
 
+  //1. იდენტიფიკატორი მისამართიდან
+  const curFormulaIdVal = NzInt(fromParamsformulaId);
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
+
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    const formulaIdVal = NzInt(fromParamsformulaId);
-
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curFormulaIdVal !== formulaIdVal) {
+    if (loadedIdRef.current !== curFormulaIdVal) {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurFormulaIdVal(formulaIdVal);
-      setFormDataPrepared(false);
-      setParadigmIdsForClear([]);
-      if (formulaIdVal) {
+      loadedIdRef.current = curFormulaIdVal;
+      formDataPreparedRef.current = false;
+      paradigmIdsForClearRef.current = [];
+      if (curFormulaIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        getOneVerbParadigmFormulaById(formulaIdVal);
-        return;
+        getOneVerbParadigmFormulaById(curFormulaIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
       }
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      //console.log("VerbRowParadigmFormulaEdit useEffect after clearToDefaults frm=", frm);
     }
 
     //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
@@ -314,20 +287,29 @@ const VerbRowParadigmFormulaEdit: FC = () => {
     //ან თუ ჩატვირთვა კი დასრულდა, მაგრამ ჩატვირთული ობიექტი მაინც შევამოწმოთ
 
     //დავამზადოთ ფორმის ახალი ობიექტი
-    if (formulaIdVal) {
+    if (curFormulaIdVal) {
       //ტუ ინფომრაცია ჯერ ჩატვირთული არ არის, ვჩერდებით
-      if (loadingVerbParadigmFormula || !verbParadigmFormulaForEdit) return;
+      if (
+        loadingVerbParadigmFormula ||
+        !verbParadigmFormulaForEdit ||
+        //ჩატვირთული ჩანაწერი სხვა (წინა) იდენტიფიკატორისაა
+        verbParadigmFormulaForEdit.verbParadigmFormula.vprId !== curFormulaIdVal
+      )
+        return;
       addForClearParadigmId(
         verbParadigmFormulaForEdit.verbParadigmFormula.verbParadigmId
       );
-      if (!formDataPrepared) {
-        setFormDataPrepared(true);
+      if (!formDataPreparedRef.current) {
+        formDataPreparedRef.current = true;
         prepareFormDataForEdit(verbParadigmFormulaForEdit);
       }
     } else {
-      if (!formDataPrepared) {
-        setFormDataPrepared(true);
-        prepareFormDataForEdit(null);
+      if (!formDataPreparedRef.current) {
+        formDataPreparedRef.current = true;
+        //ახალი ჩანაწერი ნაგულისხმევი მნიშვნელობებიდან მზადდება (და არა წინა ჩანაწერის frm-იდან)
+        prepareFormDataForEdit(
+          VerbParadigmFormulaFormDataSchema.getDefault() as unknown as VerbParadigmFormulaFormData
+        );
       }
     }
   }, [
@@ -337,7 +319,6 @@ const VerbRowParadigmFormulaEdit: FC = () => {
     loadingVerbParadigmFormula,
     mdWorkingOnLoad,
     verbParadigmFormulaForEdit,
-    formDataPrepared,
   ]);
 
   const [ApiLoadHaveErrors] = useAlert(EAlertKind.ApiLoad);
@@ -448,7 +429,7 @@ const VerbRowParadigmFormulaEdit: FC = () => {
             workingOnDelete={deletingVerbParadigmFormula}
             DeleteFailure={DeleteFailure}
             onDelete={() => {
-              if (!!curFormulaIdVal)
+              if (curFormulaIdVal)
                 deleteVerbParadigmFormula({
                   vprId: curFormulaIdVal,
                   navigate,
@@ -541,11 +522,9 @@ const VerbRowParadigmFormulaEdit: FC = () => {
                 sortByDisplayMember={false}
                 getError={getError}
                 onChangeValue={(_, value) => {
-                  const newForm = JSON.parse(
-                    JSON.stringify(frm)
-                  ) as VerbParadigmFormulaFormData;
-                  morphemes[index] = value;
-                  copyMorphemsToMainData(newForm, morphemes);
+                  const newMorphemes = [...morphemes];
+                  newMorphemes[index] = value;
+                  copyMorphemsToMainData(frm, newMorphemes);
                 }}
               />
             );

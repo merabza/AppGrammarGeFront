@@ -55,9 +55,8 @@ const InflectionVerbCompositionPredecessors: FC<
   );
 
   function getListItemById(infId: number) {
-    let Verb = null;
-    for (var Verbs of Object.values(memoVerbsDict)) {
-      Verb = Verbs.find((item) => item.infId === infId);
+    for (const Verbs of Object.values(memoVerbsDict)) {
+      const Verb = Verbs.find((item) => item.infId === infId);
       if (Verb) {
         return Verb;
       }
@@ -136,7 +135,7 @@ const InflectionVerbCompositionPredecessors: FC<
                   }}
                   getTextByValue={(val) => {
                     //console.log("VerbFreeMorphsChoicer getTextByValue val=", val);
-                    let text = "";
+                    let text: string;
                     const listItemVerb = getListItemById(val);
                     if (listItemVerb) {
                       //const { roots } = listItemVerb;

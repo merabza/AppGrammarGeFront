@@ -1,6 +1,6 @@
 //InflectionEdit.tsx
 
-import { useEffect, useState, useCallback, useMemo, type FC } from "react";
+import { useEffect, useCallback, useMemo, useRef, type FC } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Form, Row, Col } from "react-bootstrap";
 
@@ -71,12 +71,16 @@ const InflectionEdit: FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
-  //1. იდენტიფიკატორი
-  const [curInfIdVal, setCurInfIdVal] = useState<number | undefined>(undefined);
-  const [curDbrIdVal, setCurDbrIdVal] = useState<number | undefined>(undefined);
-  const [currentRootId, setCurrentRootId] = useState<number | undefined>(
-    undefined
-  );
+  const { rootId: fromParamsRootId } = useParams<string>();
+  const { dbrId: fromParamsDbrId } = useParams<string>();
+  const { infId: fromParamsInfId } = useParams<string>();
+
+  //1. იდენტიფიკატორები მისამართიდან
+  const curInfIdVal = fromParamsInfId ? parseInt(fromParamsInfId) : 0;
+  const curDbrIdVal = fromParamsDbrId ? parseInt(fromParamsDbrId) : 0;
+  const currentRootId = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
+  //რომელი იდენტიფიკატორისთვის დაიწყო უკვე ჩატვირთვა (ან ახალი ჩანაწერის მომზადება)
+  const loadedIdRef = useRef<number | undefined>(undefined);
 
   const { mdataRepo, mdLookupRepo, mdWorkingOnLoad, mdWorkingOnLoadingTables } =
     useAppSelector((state) => state.masterDataState);
@@ -115,11 +119,6 @@ const InflectionEdit: FC = () => {
   const personVariabilityTypes = mdataRepo[
     ETableName.PersonVariabilityTypes
   ] as PersonVariabilityType[];
-
-  const [curMorphemes, setCurMorphemes] = useState<number[]>([] as number[]);
-  const [curRanges, setCurRanges] = useState<MorphemeRange[]>(
-    [] as MorphemeRange[]
-  );
 
   const { inflectionForEdit } = useAppSelector(
     (state) => state.inflectionCrudState
@@ -267,8 +266,8 @@ const InflectionEdit: FC = () => {
       )
         return curForm;
 
-      //დავამზადოთ ფორმის ახალი ობიექტი
-      const newForm = { ...curForm } as InflectionData;
+      //დავამზადოთ ფორმის ახალი ობიექტი (ღრმა ასლი, რომ მიმდინარე ფორმა არ შეიცვალოს)
+      const newForm = JSON.parse(JSON.stringify(curForm)) as InflectionData;
 
       //დავაფიქსიროთ ზმნის ტიპი
       if (newForm.verb) newForm.verb.verbTypeId = newVerbTypeId;
@@ -327,23 +326,15 @@ const InflectionEdit: FC = () => {
     ]
   );
 
-  const setInflectionType = useCallback(
-    (curForm: InflectionData, newInflectionTypeId: number) => {
-      // Object.freeze(curForm);
-      // console.log(
-      //   "InflectionEdit setInflectionType parameters {curForm, newInflectionTypeId}",
-      //   { curForm, newInflectionTypeId }
-      // );
-
-      // console.log("InflectionEdit setInflectionType Start", {
-      //   inflectionBlocks,
-      //   inflectionTypes,
-      //   morphemeGroups,
-      //   morphemeRanges,
-      //   morphemesQuery,
-      //   morphemeRangesByInflectionBlocks,
-      // });
-
+  //ფლექსიის ტიპის მიხედვით: ფლექსიის ტიპი და მის ფორმირებაში მონაწილე რანგები,
+  //ან შეცდომა, თუ რომელიმე საჭირო ობიექტი ვერ მოიძებნა; undefined, თუ საჭირო ცხრილები ჯერ ჩატვირთული არ არის
+  const getInflectionRanges = useCallback(
+    (
+      inflectionTypeId: number
+    ):
+      | { inflectionType: InflectionType; rangesInGroup: MorphemeRange[] }
+      | Err
+      | undefined => {
       //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
       if (
         !inflectionBlocks ||
@@ -353,69 +344,43 @@ const InflectionEdit: FC = () => {
         !morphemesQuery ||
         !morphemeRangesByInflectionBlocks
       )
-        return curForm;
-
-      //დავამზადოთ ფორმის ახალი ობიექტი
-      const newForm = JSON.parse(JSON.stringify(curForm)) as InflectionData; // { ...curForm } as InflectionData;
-      // console.log("InflectionEdit setInflectionType newForm=", newForm);
+        return undefined;
 
       //ფლექსიის ტიპის იდენტიფიკატორის მიხედვით მოხდეს ფლექსიის ტიპის პოვნა
       const inflectionType = inflectionTypes.find(
-        (f) => f.iftId === newInflectionTypeId
+        (f) => f.iftId === inflectionTypeId
       );
-      if (!inflectionType) {
-        //console.log("InflectionEdit alertError ფლექსიის ტიპი ვერ მოიძებნა");
-        //alertError("ფლექსიის ტიპი ვერ მოიძებნა");
-        dispatch(
-          setAlertClientRunTimeError({
-            errorCode: "InflectionTypeNotFound",
-            errorMessage: "ფლექსიის ტიპი ვერ მოიძებნა",
-          } as Err)
-        );
-        return newForm;
-      }
-      //console.log("InflectionEdit setInflectionType inflectionType=", inflectionType);
+      if (!inflectionType)
+        return {
+          errorCode: "InflectionTypeNotFound",
+          errorMessage: "ფლექსიის ტიპი ვერ მოიძებნა",
+        } as Err;
 
       //ფლექსიის ტიპის მიხედვით დადგინდეს მორფემების ჯგუფი
       const morphemeGroup = morphemeGroups.find(
         (mog) => mog.mogId === inflectionType.morphemeGroupId
       );
-      if (!morphemeGroup) {
-        //console.log("InflectionEdit alertError მორფემების ჯგუფი ვერ მოიძებნა");
-        //alertError("მორფემების ჯგუფი ვერ მოიძებნა");
-        dispatch(
-          setAlertClientRunTimeError({
-            errorCode: "MorphemeGroupNotFound",
-            errorMessage: "მორფემების ჯგუფი ვერ მოიძებნა",
-          } as Err)
-        );
-        return newForm;
-      }
-      //console.log("InflectionEdit setInflectionType morphemeGroup=", morphemeGroup);
+      if (!morphemeGroup)
+        return {
+          errorCode: "MorphemeGroupNotFound",
+          errorMessage: "მორფემების ჯგუფი ვერ მოიძებნა",
+        } as Err;
 
       //ფლექსიის ტიპის იდენტიფიკატორის მიხედვით მოხდეს ფლექსიის ბლოკის პოვნა
       const inflectionBlock = inflectionBlocks.find(
         (f) =>
-          f.inflectionTypeId === newInflectionTypeId &&
-          f.inbContainsNecessaryBase
+          f.inflectionTypeId === inflectionTypeId && f.inbContainsNecessaryBase
       );
-      if (!inflectionBlock) {
-        //console.log("InflectionEdit alertError ფლექსიის ბლოკი ვერ მოიძებნა");
-        dispatch(
-          setAlertClientRunTimeError({
-            errorCode: "TheFlexBlockCouldNotBeFound",
-            errorMessage: "ფლექსიის ბლოკი ვერ მოიძებნა",
-          } as Err)
-        );
-        return newForm;
-      }
-      //console.log("InflectionEdit setInflectionType inflectionBlock=", inflectionBlock);
+      if (!inflectionBlock)
+        return {
+          errorCode: "TheFlexBlockCouldNotBeFound",
+          errorMessage: "ფლექსიის ბლოკი ვერ მოიძებნა",
+        } as Err;
 
       //ამოვკრიბოთ იმ რანგების შესახებ ინფორმაცია, რომლებიც მონაწილეობენ ამ ტიპის ფლექსიის ფორმირებაში
       const morphemeRangeIdsByDT = morphemeRangesByInflectionBlocks
         .filter((f) => f.inflectionBlockId === inflectionBlock.inbId)
         .map((m) => m.morphemeRangeId);
-      //console.log("InflectionEdit setInflectionType morphemeRangeIdsByDT=", morphemeRangeIdsByDT);
 
       //ფლექსიის ტიპში მითითებული ჯგუფის მიხედვით ამოვკრიბოთ რანგების შესაბამისი ობიექტები
       //თან გავითვალისწინოთ რომ ამ ფლექსიის ტიპში ეს რანგი უნდა მონაწილეობდეს თუ არა
@@ -427,7 +392,34 @@ const InflectionEdit: FC = () => {
             (f.mrInflectionSelectable || f.mrBaseNom !== null)
         )
         .sort((a, b) => a.mrPosition - b.mrPosition);
-      //console.log("InflectionEdit setInflectionType rangesInGroup=", rangesInGroup);
+
+      return { inflectionType, rangesInGroup };
+    },
+    [
+      inflectionBlocks,
+      inflectionTypes,
+      morphemeGroups,
+      morphemeRanges,
+      morphemesQuery,
+      morphemeRangesByInflectionBlocks,
+    ]
+  );
+
+  //ფორმის ახალი ობიექტი მითითებული ფლექსიის ტიპით და მის რანგებზე გადანაწილებული თავისუფალი მორფემებით
+  const setInflectionType = useCallback(
+    (curForm: InflectionData, newInflectionTypeId: number) => {
+      const inflectionRanges = getInflectionRanges(newInflectionTypeId);
+      //თუ საჭირო ინფორმაცია ჯერ ჩატვირთული არ არის, მაშინ გაგრძელებას აზრი არ აქვს
+      if (!inflectionRanges) return curForm;
+
+      //დავამზადოთ ფორმის ახალი ობიექტი
+      const newForm = JSON.parse(JSON.stringify(curForm)) as InflectionData; // { ...curForm } as InflectionData;
+
+      if ("errorCode" in inflectionRanges) {
+        dispatch(setAlertClientRunTimeError(inflectionRanges));
+        return newForm;
+      }
+      const { inflectionType, rangesInGroup } = inflectionRanges;
 
       //დავაფიქსიროთ ფლექსიის ტიპი
       newForm.inflection.inflectionTypeId = newInflectionTypeId;
@@ -435,10 +427,6 @@ const InflectionEdit: FC = () => {
       if (inflectionType.iftKey === "verb") {
         if (newForm.noun !== null) newForm.noun = null;
         if (newForm.verb === null) {
-          // newForm.verb = {};
-          // Object.keys(yupSchema.fields.verb.fields).forEach(f=> {
-          //   newForm.verb[f] = yupSchema.fields.verb.fields[f].default();
-          // });
           newForm.verb = {
             infId: 0,
             infName: "",
@@ -456,22 +444,13 @@ const InflectionEdit: FC = () => {
           newForm.personVariabilityTypeIds = [];
         }
         if (newForm.noun === null) {
-          // newForm.noun = {};
-          // Object.keys(yupSchema.fields.noun.fields).forEach(f=> {
-          //   newForm.noun[f] = yupSchema.fields.noun.fields[f].default();
-          // });
           newForm.noun = { nounParadigmId: 0 };
         }
       }
 
-      // console.log(
-      //   "InflectionEdit setInflectionType before createFormulaFormData newForm=",
-      //   newForm
-      // );
-
       const formulaFormDataType = createFormulaFormData(
-        curRanges,
-        curMorphemes,
+        [],
+        [],
         rangesInGroup,
         newForm.freeMorphemeIds,
         morphemesQuery,
@@ -479,63 +458,46 @@ const InflectionEdit: FC = () => {
         true
       );
 
-      // console.log(
-      //   "InflectionEdit setInflectionType formulaFormDataType=",
-      //   formulaFormDataType
-      // );
-      setCurMorphemes(formulaFormDataType.morphemes);
-      setCurRanges(formulaFormDataType.ranges);
       if (formulaFormDataType.error)
         dispatch(setAlertClientRunTimeError(formulaFormDataType.error));
 
-      //newForm.formData.creator = newForm.inflection.creator;
-      // switch(newForm.inflection.recordStatusId)
-      // {
-      //   case 0:
-      //     newForm.formData.editStatus = 'ახალი';
-      //     newForm.formData.editStatusColor = 'blue';
-      //     break
-      //   case 1:
-      //     newForm.formData.editStatus = 'წაშლის კანდიდატი';
-      //     newForm.formData.editStatusColor = 'red';
-      //     break
-      //   case 2:
-      //     newForm.formData.editStatus = 'დამოწმებული';
-      //     newForm.formData.editStatusColor = 'green';
-      //     break
-      //   }
-
       //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-
-      const newFormWithMorphemes = copyMorphemsToMainData(
+      return copyMorphemsToMainData(
         newForm,
         formulaFormDataType.morphemes,
         formulaFormDataType.ranges
       );
-
-      //console.log("InflectionEdit setInflectionType newFormWithMorphemes=", newFormWithMorphemes);
-
-      return newFormWithMorphemes;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      inflectionBlocks,
-      inflectionTypes,
-      morphemeGroups,
-      morphemeRanges,
-      morphemesQuery,
-      morphemeRangesByInflectionBlocks,
-      // copyMorphemsToMainData,
-      // dispatch,
-      // morphemes,
-      // ranges,
-    ]
+    [getInflectionRanges, morphemesQuery, copyMorphemsToMainData, dispatch]
   );
-  //, yupSchema.fields.verb.fields, yupSchema.fields.noun.fields
 
-  const { rootId: fromParamsRootId } = useParams<string>();
-  const { dbrId: fromParamsDbrId } = useParams<string>();
-  const { infId: fromParamsInfId } = useParams<string>();
+  //ფლექსიის რანგები და მათში მორფემები ფორმის მიმდინარე მონაცემებიდან გამოითვლება
+  const { curRanges, curMorphemes } = useMemo(() => {
+    const notReady = {
+      curRanges: [] as MorphemeRange[],
+      curMorphemes: [] as number[],
+    };
+    if (!frm || !frm.inflection || !frm.freeMorphemeIds || !morphemesQuery)
+      return notReady;
+    const inflectionRanges = getInflectionRanges(
+      frm.inflection.inflectionTypeId
+    );
+    if (!inflectionRanges || "errorCode" in inflectionRanges) return notReady;
+    const formulaFormDataType = createFormulaFormData(
+      [],
+      [],
+      inflectionRanges.rangesInGroup,
+      frm.freeMorphemeIds,
+      morphemesQuery,
+      true,
+      true
+    );
+    return {
+      curRanges: formulaFormDataType.ranges,
+      curMorphemes: formulaFormDataType.morphemes,
+    };
+  }, [frm, getInflectionRanges, morphemesQuery]);
+  //, yupSchema.fields.verb.fields, yupSchema.fields.noun.fields
 
   const [getOneInflectionById, { isLoading: loadingInflection }] =
     useLazyGetOneInflectionByIdQuery();
@@ -543,36 +505,25 @@ const InflectionEdit: FC = () => {
 
   //7. იდენტიფიკატორის ეფექტი
   useEffect(() => {
-    //დავადგინოთ ძირის იდენტიფიკატორი
-    const rootIdVal = fromParamsRootId ? parseInt(fromParamsRootId) : 0;
-    if (currentRootId !== rootIdVal) setCurrentRootId(rootIdVal);
-
-    //დავადგინოთ ძირის იდენტიფიკატორი
-    const dbrIdVal = fromParamsDbrId ? parseInt(fromParamsDbrId) : 0;
-    if (curDbrIdVal !== dbrIdVal) setCurDbrIdVal(dbrIdVal);
-
-    //დავადგინოთ ფლექსიის იდენტიფიკატორი
-    const infIdVal = fromParamsInfId ? parseInt(fromParamsInfId) : 0;
-
     //ვამოწმებთ მისამართში შეიცვალა თუ არა იდენტიფიკატორი
-    if (curInfIdVal !== infIdVal) {
+    if (loadedIdRef.current !== curInfIdVal) {
       //შეცვლილა
 
       //გავასუფთავოთ შეცდომები, სანამ ახლების დაგროვებას დავიწყებთ
       dispatch(clearAllAlerts());
 
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
-      setCurInfIdVal(infIdVal);
-      if (infIdVal) {
+      loadedIdRef.current = curInfIdVal;
+      if (curInfIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
-        getOneInflectionById(infIdVal);
-        CheckLoadRootsByInflectionId(infIdVal);
+        getOneInflectionById(curInfIdVal);
+        CheckLoadRootsByInflectionId(curInfIdVal);
+        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+      } else {
+        //ახალი სარედაქტირებელი ობიექტის შექმნა
+        clearToDefaults();
         return;
       }
-
-      //ახალი სარედაქტირებელი ობიექტის შექმნა
-      clearToDefaults();
-      return;
     }
 
     //console.log("Before setInflectionType ", {loadingInflection, infId, inflectionForEdit, mdWorkingOnLoad,
@@ -587,6 +538,8 @@ const InflectionEdit: FC = () => {
       loadingInflection ||
       !fromParamsInfId ||
       !inflectionForEdit ||
+      //ჩატვირთული ჩანაწერი სხვა (წინა) ფლექსიისაა
+      inflectionForEdit.inflection.infId !== curInfIdVal ||
       mdWorkingOnLoad ||
       Object.values(mdWorkingOnLoadingTables).some((s: boolean) => s) ||
       !inflectionBlocks ||
@@ -630,8 +583,6 @@ const InflectionEdit: FC = () => {
     verbTypes,
     personVariabilityTypes,
     curInfIdVal,
-    curDbrIdVal,
-    currentRootId,
     inflectionForEdit,
     loadingInflection,
     mdWorkingOnLoad,
@@ -952,9 +903,11 @@ const InflectionEdit: FC = () => {
                             frm.verb?.verbTypeId &&
                             verbRowParadigmsByVerbTypes
                           )
-                            return verbRowParadigmsByVerbTypes[
-                              frm.verb.verbTypeId
-                            ].includes(x.vpnId);
+                            return (
+                              verbRowParadigmsByVerbTypes[
+                                frm.verb.verbTypeId
+                              ] ?? []
+                            ).includes(x.vpnId);
                           return false;
                         })
                         .map((m) => {
@@ -1047,16 +1000,12 @@ const InflectionEdit: FC = () => {
                   selectPhoneticsType={true}
                   predecessors={frm.inflectionPredecessors}
                   onMorphemeChange={(index, value) => {
-                    let newForm = { ...frm };
-                    curMorphemes[index] = value;
-                    // //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
-                    newForm = copyMorphemsToMainData(
-                      newForm,
-                      curMorphemes,
-                      curRanges
+                    const newMorphemes = [...curMorphemes];
+                    newMorphemes[index] = value;
+                    //გავუგზავნოთ ახალი ფორმა ფორმის მენეჯერს.
+                    setFormData(
+                      copyMorphemsToMainData(frm, newMorphemes, curRanges)
                     );
-                    //console.log("InflectionEdit onMorphemeChange newForm=",newForm);
-                    setFormData(newForm);
                   }}
                   onPredecessorChange={(baseNom, item) => {
                     const newForm = { ...frm };

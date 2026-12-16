@@ -155,9 +155,10 @@ const RecountsDashboard: FC = () => {
                     // hubConnect.off('userdisconnected', () => {
                     //   console.log("RecountsDashboard newuserconnected");
                     // });
-                } catch (err: any) {
+                } catch (err) {
                     // setAlertMessage(err.message);
-                    const errorMessage = err.message;
+                    const errorMessage =
+                        err instanceof Error ? err.message : String(err);
                     dispatch(
                         setAlertClientRunTimeError({
                             errorCode: "hubConnectError",
@@ -175,7 +176,7 @@ const RecountsDashboard: FC = () => {
             createHubConnection();
 
             return () => {
-                hubConnection && hubConnection.stop();
+                hubConnection?.stop();
             };
         },
 

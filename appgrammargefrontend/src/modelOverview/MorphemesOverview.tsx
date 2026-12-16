@@ -181,7 +181,7 @@ const MorphemesOverview: FC = () => {
                 morphemeGroupsDataType.delete) && (
                 <Link
                   to={`/mdItemEdit/${ETableName.MorphemeGroups}/${mog.mogId}`}
-                  className={!!bl ? "backLigth" : undefined}
+                  className={bl ? "backLigth" : undefined}
                   onClick={() => {
                     // e.preventDefault(); ეს საჭირო არ არის, რადგან კინკზე აღარ გადადის
                     //ვინახავთ გვერდის სახელს, საიდანაც მოხდა რედაქტორის გახსნა. იმისათვისმ რომ კორექტულად მოხდეს უკან დაბრუნება
@@ -231,7 +231,7 @@ const MorphemesOverview: FC = () => {
                         morphemeRangesDataType.delete) && (
                         <Link
                           to={`/mdItemEdit/${ETableName.MorphemeRanges}/${mr.mrId}`}
-                          className={!!bl ? "backLigth" : undefined}
+                          className={bl ? "backLigth" : undefined}
                           onClick={() => {
                             // e.preventDefault(); ეს საჭირო არ არის, რადგან კინკზე აღარ გადადის
                             //ვინახავთ გვერდის სახელს, საიდანაც მოხდა რედაქტორის გახსნა. იმისათვისმ რომ კორექტულად მოხდეს უკან დაბრუნება
@@ -353,7 +353,7 @@ const MorphemesOverview: FC = () => {
                                   morphemesDataType.delete) && (
                                   <Link
                                     to={`/morphemeEdit/${morpheme.mrpId}`}
-                                    className={!!bl ? "backLigth" : undefined}
+                                    className={bl ? "backLigth" : undefined}
                                   >
                                     {morphemeShow}
                                   </Link>

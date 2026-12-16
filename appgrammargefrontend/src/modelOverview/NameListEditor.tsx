@@ -8,9 +8,16 @@ import { EAlertKind } from "../appcarcass/redux/slices/alertSlice";
 import { useAppDispatch } from "../appcarcass/redux/hooks";
 import { setTablesForClearAfterCrudOperations } from "../appcarcass/redux/slices/masterdataSlice";
 
+//ძირითადი მონაცემების ცხრილის ჩანაწერი: ველების სახელები dataType-დან მოდის
+type MdRecord = { sortId: number } & Record<
+  string,
+  string | number | boolean | null | undefined
+>;
+
 type NameListEditorProps = {
   dataType: DataTypeFfModel;
-  tableForEdit: any[];
+  //ძირითადი მონაცემების ცხრილი (mdataRepo-დან)
+  tableForEdit: unknown[];
   curscrollTo?:
     | {
         tabKey: string | undefined;
@@ -44,7 +51,7 @@ const NameListEditor: FC<NameListEditorProps> = (props) => {
     );
   }
 
-  const tableForEditSorted = tableForEdit
+  const tableForEditSorted = (tableForEdit as MdRecord[])
     .slice()
     .sort((a, b) => a.sortId - b.sortId);
 
@@ -75,7 +82,7 @@ const NameListEditor: FC<NameListEditorProps> = (props) => {
           //console.log("NameListEditor map m=", m);
           //console.log("NameListEditor map idFieldName=", idFieldName);
           return (
-            <li key={m[idFieldName].toString()} ref={bl ? backLigth : null}>
+            <li key={String(m[idFieldName])} ref={bl ? backLigth : null}>
               {!dataType.update &&
                 !dataType.delete &&
                 (m[nameFieldName] ?? m[keyFieldName])}

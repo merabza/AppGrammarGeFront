@@ -1,6 +1,6 @@
 //VerbRowParadigmFormulas.tsx
 
-import { useEffect, useState, useMemo, type FC } from "react";
+import { useEffect, useMemo, type FC } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Table, Row, Col } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -58,8 +58,6 @@ const VerbRowParadigmFormulas: FC = () => {
         ETableName.VerbPersonMarkerParadigms
     ] as VerbPersonMarkerParadigm[];
 
-    const [curParadigmId, setCurParadigmId] = useState<number | null>(null);
-
     const dataTypesState = useAppSelector((state) => state.dataTypesState);
     const dataTypes = dataTypesState.dataTypes as Array<DataTypeFfModel>;
 
@@ -95,11 +93,8 @@ const VerbRowParadigmFormulas: FC = () => {
     }, [tableNamesForLoad]);
 
     useEffect(() => {
-        if (curParadigmId !== paradigmIdNumber) {
-            setCurParadigmId(paradigmIdNumber);
-            checkLoadVerbParadigmFormulas(paradigmIdNumber);
-        }
-    }, [paradigmIdNumber, curParadigmId]); //, loading, loadingFailure, drParentsLoading, drChildsLoading, drWorkingOnSave
+        checkLoadVerbParadigmFormulas(paradigmIdNumber);
+    }, [paradigmIdNumber]); //, loading, loadingFailure, drParentsLoading, drChildsLoading, drWorkingOnSave
 
     const { formulaId: recNameParam } = useParams<string>();
 
@@ -156,9 +151,9 @@ const VerbRowParadigmFormulas: FC = () => {
         !verbRows ||
         !verbParadigms ||
         !verbPersonMarkerParadigms ||
-        !curParadigmId ||
-        !(curParadigmId in verbParadigmFormulas) ||
-        !verbParadigmFormulas[curParadigmId] ||
+        !paradigmIdNumber ||
+        !(paradigmIdNumber in verbParadigmFormulas) ||
+        !verbParadigmFormulas[paradigmIdNumber] ||
         (recNameNumber && !curscrollTo) ||
         !dataTypes ||
         !dataType
@@ -199,7 +194,7 @@ const VerbRowParadigmFormulas: FC = () => {
 
     function getParadigmName() {
         const verbRowParadigm = verbParadigms.find(
-            (f) => f.vpnId === curParadigmId
+            (f) => f.vpnId === paradigmIdNumber
         );
         return `${verbRowParadigm?.vpnKey} - ${verbRowParadigm?.vpnName}`;
     }
@@ -230,7 +225,7 @@ const VerbRowParadigmFormulas: FC = () => {
 
                     <h4>
                         ზმნის მწკრივების პარადიგმა {getParadigmName()} (
-                        {verbParadigmFormulas[curParadigmId].length})
+                        {verbParadigmFormulas[paradigmIdNumber].length})
                     </h4>
                 </Col>
                 <Col sm="2" align="right">
@@ -300,7 +295,7 @@ const VerbRowParadigmFormulas: FC = () => {
                     </tr>
                 </thead>
                 <tbody>
-                    {verbParadigmFormulas[curParadigmId]
+                    {verbParadigmFormulas[paradigmIdNumber]
                         .filter((f) => filterByHeader(f, frm))
                         .sort(
                             (a, b) =>

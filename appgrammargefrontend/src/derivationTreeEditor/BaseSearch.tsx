@@ -1,6 +1,6 @@
 //BaseSearch.tsx
 
-import { useState, useEffect, useCallback, type FC } from "react";
+import { useEffect, useCallback, useRef, type FC } from "react";
 import BaseLink, { type BaseLinkElement } from "./BaseLink";
 import { Link, useLocation, useParams } from "react-router-dom";
 
@@ -35,7 +35,7 @@ const BaseSearch: FC = () => {
         itemsPerPage: number,
         currentPage: string | undefined
     ) {
-        var pageNom = 1;
+        let pageNom = 1;
         if (currentPage) pageNom = parseInt(currentPage);
         return {
             pageNom,
@@ -47,13 +47,6 @@ const BaseSearch: FC = () => {
 
     const { baseName, page } = useParams<string>();
 
-    const [currentBaseName, setCurrentBaseName] = useState<string | undefined>(
-        undefined
-    );
-    const [currentPageNom, setCurrentPageNom] = useState<number>(1);
-    const [currentPageKey, setCurrentPageKey] = useState<string | undefined>(
-        undefined
-    );
 
     const isValidPage = useCallback(() => {
         if (!flatMenu) {
@@ -62,20 +55,32 @@ const BaseSearch: FC = () => {
         return flatMenu.find((f) => f.menLinkKey === menLinkKey);
     }, [flatMenu, menLinkKey]);
 
-    useEffect(() => {
-        const menuItem = isValidPage();
-        // console.log("BaseSearch useEffect menuItem=", menuItem);
-        if (!menuItem || !baseName) return;
+    //საძიებო ფუძე და გვერდი მისამართიდან, მხოლოდ მაშინ, როცა გვერდი მენიუში არის
+    const currentPage =
+        isValidPage() && baseName
+            ? getPageKey(baseName, itemsPerPage, page)
+            : undefined;
+    const currentBaseName = currentPage ? baseName : undefined;
+    const currentPageNom = currentPage ? currentPage.pageNom : 1;
+    const currentPageKey = currentPage?.pagekey;
 
-        const { pageNom, pagekey } = getPageKey(baseName, itemsPerPage, page);
-        if (currentPageKey !== pagekey) {
-            setCurrentBaseName(baseName);
-            setCurrentPageNom(pageNom);
-            setCurrentPageKey(pagekey);
-            if (baseName && pageNom)
-                loadBasesByPages(baseName, itemsPerPage, pageNom, pagekey);
+    //რომელი გვერდის ჩატვირთვა დაიწყო უკვე
+    const loadedPageKeyRef = useRef<string | undefined>(undefined);
+
+    useEffect(() => {
+        if (!currentBaseName || !currentPageKey) return;
+
+        if (loadedPageKeyRef.current !== currentPageKey) {
+            loadedPageKeyRef.current = currentPageKey;
+            if (currentPageNom)
+                loadBasesByPages(
+                    currentBaseName,
+                    itemsPerPage,
+                    currentPageNom,
+                    currentPageKey
+                );
         }
-    }, [isMenuLoading, flatMenu, baseName, page, currentPageKey]);
+    }, [currentBaseName, currentPageNom, currentPageKey]);
 
     const [ApiLoadHaveErrors] = useAlert(EAlertKind.ApiLoad);
 
