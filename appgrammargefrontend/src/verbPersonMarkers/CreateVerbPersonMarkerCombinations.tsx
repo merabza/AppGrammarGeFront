@@ -320,7 +320,7 @@ const CreateVerbPersonMarkerCombinations: FC = () => {
 
             <MdGridView tableName="actantGrammarCasesByActantTypes" />
             <MdGridView tableName="actantTypesByVerbTypes" />
-            <MdGridView tableName="pluralityChangesByVerbTypes" />
+            <MdGridView tableName="PluralityChangesByVerbTypes" />
 
             <h4>პროცესის აღწერა</h4>
             <p>

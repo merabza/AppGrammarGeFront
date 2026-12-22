@@ -337,7 +337,7 @@ const CreateForRecountVerbPersonMarkers: FC = () => {
 
             <MdGridView tableName="actantGrammarCasesByActantTypes" />
             <MdGridView tableName="actantTypesByVerbTypes" />
-            <MdGridView tableName="pluralityChangesByVerbTypes" />
+            <MdGridView tableName="PluralityChangesByVerbTypes" />
             <MdGridView tableName="verbPersonMarkerParadigmChanges" />
             <MdGridView tableName="verbPluralityTypeChanges" />
 
