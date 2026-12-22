@@ -178,9 +178,9 @@ const ActantCombinationsReCounter: FC = () => {
     // });
 
     const listEditorTableNames = [
-        "actantPositions",
-        "verbNumbers",
-        "verbPersons",
+        ETableName.ActantPositions,
+        ETableName.VerbNumbers,
+        ETableName.VerbPersons,
     ];
 
     return (
@@ -231,7 +231,7 @@ const ActantCombinationsReCounter: FC = () => {
                 ჩამოთვლილ კრიტერიუმებს აკმაყოფილებს.
             </p>
             <h4>შედეგი</h4>
-            <MdGridView tableName="actantCombinationDetails" readOnly />
+            <MdGridView tableName="ActantCombinationDetails" readOnly />
         </div>
     );
 };

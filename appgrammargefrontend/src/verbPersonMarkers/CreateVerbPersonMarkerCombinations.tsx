@@ -250,15 +250,15 @@ const CreateVerbPersonMarkerCombinations: FC = () => {
     // });
 
     const listEditorTableNames = [
-        "actantGrammarCases",
-        "actantPositions",
-        "actantTypes",
-        "actantGroups",
-        "verbTransitions",
-        "verbPluralityTypes",
-        "verbTypes",
-        "verbPersonMarkerParadigms",
-        "verbSeries",
+        ETableName.ActantGrammarCases,
+        ETableName.ActantPositions,
+        ETableName.ActantTypes,
+        ETableName.ActantGroups,
+        ETableName.VerbTransitions,
+        ETableName.VerbPluralityTypes,
+        ETableName.VerbTypes,
+        ETableName.VerbPersonMarkerParadigms,
+        ETableName.VerbSeries,
     ];
 
     return (
@@ -318,8 +318,8 @@ const CreateVerbPersonMarkerCombinations: FC = () => {
                 return <></>;
             })}
 
-            <MdGridView tableName="actantGrammarCasesByActantTypes" />
-            <MdGridView tableName="actantTypesByVerbTypes" />
+            <MdGridView tableName="ActantGrammarCasesByActantTypes" />
+            <MdGridView tableName="ActantTypesByVerbTypes" />
             <MdGridView tableName="PluralityChangesByVerbTypes" />
 
             <h4>პროცესის აღწერა</h4>
@@ -349,7 +349,7 @@ const CreateVerbPersonMarkerCombinations: FC = () => {
 
             <h4>შედეგი</h4>
 
-            <MdGridView tableName="verbPersonMarkerCombinations" readOnly />
+            <MdGridView tableName="VerbPersonMarkerCombinations" readOnly />
         </div>
     );
 };

@@ -234,15 +234,15 @@ const CreateAfterDominantPersonMarkers: FC = () => {
     //console.log("verbPersonsDict=", verbPersonsDict);
 
     const listEditorTableNames = [
-        "actantGrammarCases",
-        "actantPositions",
-        "actantTypes",
-        "actantGroups",
-        "verbTransitions",
-        "verbPersons",
-        "verbNumbers",
-        "verbTypes",
-        "verbSeries",
+        ETableName.ActantGrammarCases,
+        ETableName.ActantPositions,
+        ETableName.ActantTypes,
+        ETableName.ActantGroups,
+        ETableName.VerbTransitions,
+        ETableName.VerbPersons,
+        ETableName.VerbNumbers,
+        ETableName.VerbTypes,
+        ETableName.VerbSeries,
     ];
 
     // const actantGrammarCasesByActantTypesSorted = actantGrammarCasesByActantTypes
@@ -315,9 +315,9 @@ const CreateAfterDominantPersonMarkers: FC = () => {
                 return <></>;
             })}
 
-            <MdGridView tableName="actantGrammarCasesByActantTypes" />
-            <MdGridView tableName="actantTypesByVerbTypes" />
-            <MdGridView tableName="dominantActants" />
+            <MdGridView tableName="ActantGrammarCasesByActantTypes" />
+            <MdGridView tableName="ActantTypesByVerbTypes" />
+            <MdGridView tableName="DominantActants" />
 
             <h4>პროცესის აღწერა</h4>
             <p>
@@ -335,7 +335,7 @@ const CreateAfterDominantPersonMarkers: FC = () => {
 
             <h4>შედეგი</h4>
 
-            <MdGridView tableName="afterDominantPersonMarkers" readOnly />
+            <MdGridView tableName="AfterDominantPersonMarkers" readOnly />
         </div>
     );
 };

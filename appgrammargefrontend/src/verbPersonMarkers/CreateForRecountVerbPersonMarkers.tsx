@@ -257,17 +257,17 @@ const CreateForRecountVerbPersonMarkers: FC = () => {
     // });
 
     const listEditorTableNames = [
-        "actantGrammarCases",
-        "actantPositions",
-        "actantTypes",
-        "actantGroups",
-        "verbTransitions",
-        "verbPluralityTypes",
-        "verbPersons",
-        "verbNumbers",
-        "verbTypes",
-        "verbPersonMarkerParadigms",
-        "verbSeries",
+        ETableName.ActantGrammarCases,
+        ETableName.ActantPositions,
+        ETableName.ActantTypes,
+        ETableName.ActantGroups,
+        ETableName.VerbTransitions,
+        ETableName.VerbPluralityTypes,
+        ETableName.VerbPersons,
+        ETableName.VerbNumbers,
+        ETableName.VerbTypes,
+        ETableName.VerbPersonMarkerParadigms,
+        ETableName.VerbSeries,
     ];
 
     return (
@@ -335,11 +335,11 @@ const CreateForRecountVerbPersonMarkers: FC = () => {
                 return <></>;
             })}
 
-            <MdGridView tableName="actantGrammarCasesByActantTypes" />
-            <MdGridView tableName="actantTypesByVerbTypes" />
+            <MdGridView tableName="ActantGrammarCasesByActantTypes" />
+            <MdGridView tableName="ActantTypesByVerbTypes" />
             <MdGridView tableName="PluralityChangesByVerbTypes" />
-            <MdGridView tableName="verbPersonMarkerParadigmChanges" />
-            <MdGridView tableName="verbPluralityTypeChanges" />
+            <MdGridView tableName="VerbPersonMarkerParadigmChanges" />
+            <MdGridView tableName="VerbPluralityTypeChanges" />
 
             <h4>პროცესის აღწერა</h4>
             <p>
@@ -347,7 +347,7 @@ const CreateForRecountVerbPersonMarkers: FC = () => {
                 პირების კომბინაციის იდენტიფიკატორი, დომინანტი აქტანტი, მორფემა
             </p>
 
-            <MdGridView tableName="forRecountVerbPersonMarkers" readOnly />
+            <MdGridView tableName="ForRecountVerbPersonMarkers" readOnly />
         </div>
     );
 };

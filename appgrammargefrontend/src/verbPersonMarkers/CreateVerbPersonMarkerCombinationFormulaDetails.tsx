@@ -226,10 +226,10 @@ const CreateVerbPersonMarkerCombinationFormulaDetails: FC = () => {
     // }
 
     const listEditorTableNames = [
-        "verbPluralityTypes",
-        "verbPersonMarkerParadigms",
-        "verbTypes",
-        "verbSeries",
+        ETableName.VerbPluralityTypes,
+        ETableName.VerbPersonMarkerParadigms,
+        ETableName.VerbTypes,
+        ETableName.VerbSeries,
     ];
 
     return (
@@ -269,7 +269,7 @@ const CreateVerbPersonMarkerCombinationFormulaDetails: FC = () => {
                 return <></>;
             })}
 
-            <MdGridView tableName="verbPersonMarkerCombinations" readOnly />
+            <MdGridView tableName="VerbPersonMarkerCombinations" readOnly />
             <div>
                 წინა ვერსიაში ამ ცხრილში დამატებით იყო კიდევ ფორმულის სვეტი,
                 რომელიც დასამატებელი იქნება

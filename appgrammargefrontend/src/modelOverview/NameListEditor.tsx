@@ -42,7 +42,7 @@ const NameListEditor: FC<NameListEditorProps> = (props) => {
   const { idFieldName, nameFieldName, keyFieldName } = dataType;
   const caption = dataType.dtName;
 
-  if (!nameFieldName || !keyFieldName) {
+  if (!nameFieldName && !keyFieldName) {
     return (
       <div>
         <h5>ჩატვირთვის პრობლემა</h5>
@@ -54,6 +54,11 @@ const NameListEditor: FC<NameListEditorProps> = (props) => {
   const tableForEditSorted = (tableForEdit as MdRecord[])
     .slice()
     .sort((a, b) => a.sortId - b.sortId);
+
+  //ზოგ ცხრილს მხოლოდ სახელის ან მხოლოდ კოდის ველი აქვს
+  const recordName = (m: MdRecord) =>
+    (nameFieldName ? m[nameFieldName] : null) ??
+    (keyFieldName ? m[keyFieldName] : null);
 
   return (
     <div>
@@ -85,7 +90,7 @@ const NameListEditor: FC<NameListEditorProps> = (props) => {
             <li key={String(m[idFieldName])} ref={bl ? backLigth : null}>
               {!dataType.update &&
                 !dataType.delete &&
-                (m[nameFieldName] ?? m[keyFieldName])}
+                recordName(m)}
               {(dataType.update || dataType.delete) && (
                 <Link
                   to={`/mdItemEdit/${tableName}/${m[idFieldName]}`}
@@ -100,7 +105,7 @@ const NameListEditor: FC<NameListEditorProps> = (props) => {
                     saveReturnPageName();
                   }}
                 >
-                  {m[nameFieldName] ?? m[keyFieldName]}
+                  {recordName(m)}
                 </Link>
               )}
             </li>
