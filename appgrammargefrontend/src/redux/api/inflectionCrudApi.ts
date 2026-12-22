@@ -10,7 +10,6 @@ import { buildErrorMessage } from "../../appcarcass/redux/types/errorTypes";
 import {
     setDeleteFailureInflection,
     setInflectionForEdit,
-    setduplicateInflectionId,
 } from "../slices/inflectionCrudSlice";
 import type { InflectionData } from "../../derivationTreeEditor/TypesAndSchemas/InflectionDataTypeAndSchema";
 
@@ -73,9 +72,7 @@ export const inflectionCrudApi = createApi({
             },
             async onQueryStarted(_, { dispatch, queryFulfilled }) {
                 try {
-                    const queryResult = await queryFulfilled;
-                    const { data } = queryResult;
-                    dispatch(setduplicateInflectionId(data));
+                    await queryFulfilled;
                 } catch (error) {
                     dispatch(
                         setAlertApiMutationError(buildErrorMessage(error))

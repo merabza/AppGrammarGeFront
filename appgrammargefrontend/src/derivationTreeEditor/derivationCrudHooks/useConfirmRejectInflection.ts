@@ -1,17 +1,17 @@
 //useConfirmRejectInflection.ts
 
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAppSelector } from "../../appcarcass/redux/hooks";
 import { useConfirmRejectInflectionChangeMutation } from "../../redux/api/inflectionCrudApi";
-import { funAfterSaveInflection } from "./inflectionCommonFunctionsModule";
+import { useOpenInflection } from "./useOpenInflection";
 
 export type fnConfirmRejectInflection = (
     infId: number | undefined,
     dbrId: number | undefined,
     rootId: number | undefined,
     confirm: boolean,
-    withAllDescendants: boolean
+    withAllDescendants: boolean,
+    //იძახება მხოლოდ წარმატების შემდეგ, სანამ ხე გაიხსნება
+    onDone: () => void
 ) => void;
 
 export function useConfirmRejectInflection(): [
@@ -20,8 +20,7 @@ export function useConfirmRejectInflection(): [
     boolean,
     () => void
 ] {
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
+    const [openInflection] = useOpenInflection();
     const [
         ConfirmRejectInflection,
         {
@@ -37,22 +36,23 @@ export function useConfirmRejectInflection(): [
             dbrId: number | undefined,
             rootId: number | undefined,
             confirm: boolean,
-            withAllDescendants: boolean
+            withAllDescendants: boolean,
+            onDone: () => void
         ) => {
-            if (infId) {
-                ConfirmRejectInflection({ infId, confirm, withAllDescendants });
+            if (!infId) return;
+            const { error } = await ConfirmRejectInflection({
+                infId,
+                confirm,
+                withAllDescendants,
+            });
+            //შეცდომას რედაქტორი აჩვენებს და ღია რჩება
+            if (error) return;
 
-                funAfterSaveInflection(
-                    rootsRepo,
-                    rootId,
-                    dbrId,
-                    infId,
-                    null,
-                    navigate
-                );
-            }
+            onDone();
+
+            await openInflection(infId, dbrId, rootId);
         },
-        [rootsRepo]
+        [ConfirmRejectInflection, openInflection]
     );
 
     return [

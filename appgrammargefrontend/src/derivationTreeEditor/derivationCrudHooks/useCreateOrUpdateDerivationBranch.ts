@@ -2,87 +2,58 @@
 
 import { useCallback } from "react";
 
-import { useAppDispatch, useAppSelector } from "../../appcarcass/redux/hooks";
 import {
     useCreateDerivationBranchMutation,
     useUpdateDerivationBranchMutation,
 } from "../../redux/api/derivationCrudApi";
-import { useLazyGetRootByDerivBranchIdQuery } from "../../redux/api/rootsApi";
-import { setduplicateDerivationBranchId } from "../../redux/slices/derivationCrudSlice";
 import type { DerivationBranchData } from "../TypesAndSchemas/DerivationBranchDataTypeAndSchema";
-import { funAfterSaveBranch } from "./derivationCommonFunctionsModule";
-import { useNavigate } from "react-router-dom";
+import { useOpenDerivationBranch } from "./useOpenDerivationBranch";
 
 export type fnCreateOrUpdateDerivationBranch = (
-    curDbrIdVal: number | undefined,
     rootId: number | undefined,
-    DerivationBranch: DerivationBranchData
+    DerivationBranch: DerivationBranchData,
+    //იძახება მხოლოდ წარმატებული შენახვის შემდეგ, სანამ ძირები თავიდან ჩაიტვირთება
+    onSaved: () => void
 ) => void;
 
 export function useCreateOrUpdateDerivationBranch(): [
     fnCreateOrUpdateDerivationBranch,
     boolean
 ] {
-    const dispatch = useAppDispatch();
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
     const [createDerivationBranch, { isLoading: creatingDerivationBranch }] =
         useCreateDerivationBranchMutation();
     const [updateDerivationBranch, { isLoading: updatingDerivationBranch }] =
         useUpdateDerivationBranchMutation();
-    const { derivationBranchForEdit, duplicateDerivationBranchId } =
-        useAppSelector((state) => state.derivationCrudState);
-
-    const [getRootByDerivBranchId] = useLazyGetRootByDerivBranchIdQuery();
+    const [openDerivationBranch] = useOpenDerivationBranch();
 
     const createOrUpdateDerivationBranch = useCallback(
         async (
-            curDbrIdVal: number | undefined,
             rootId: number | undefined,
-            DerivationBranch: DerivationBranchData
+            DerivationBranch: DerivationBranchData,
+            onSaved: () => void
         ) => {
-            let dbrId: number | undefined;
-            dispatch(setduplicateDerivationBranchId(null));
-            if (curDbrIdVal) {
-                await updateDerivationBranch(DerivationBranch);
-                dbrId = DerivationBranch.derivationBranch.dbrId;
+            //ახალ ჩანაწერს იდენტიფიკატორი ჯერ არ აქვს. მისამართი ამისთვის არ გამოდგება: მოსაგვარებელი საკითხებიდან
+            //ჩანაწერი მხოლოდ თავისი იდენტიფიკატორით იხსნება, ფუძისა და ძირის გარეშე
+            let recordId = DerivationBranch.derivationBranch.dbrId;
+            if (recordId) {
+                const { data: duplicateId, error } = await updateDerivationBranch(
+                    DerivationBranch
+                );
+                //შეცდომას რედაქტორი აჩვენებს, შეყვანილი მონაცემები კი ფორმაში რჩება
+                if (error) return;
+                //დამოწმების უფლების გარეშე ცვლილება ჩანაწერის დუბლიკატში ინახება
+                recordId = duplicateId || recordId;
             } else {
-                await createDerivationBranch(DerivationBranch);
-                dbrId = derivationBranchForEdit?.derivationBranch.dbrId;
+                const { data, error } = await createDerivationBranch(DerivationBranch);
+                if (error) return;
+                recordId = data.derivationBranch.dbrId;
             }
 
-            //თავიდან ჩაიტვირთოს დერივაციის იდენტიფიკატორის მიხედვით ყველა საჭირო ძირი
-            if (dbrId) await getRootByDerivBranchId(dbrId).unwrap();
+            onSaved();
 
-            funAfterSaveBranch(
-                dbrId,
-                rootId,
-                rootsRepo,
-                duplicateDerivationBranchId,
-                navigate
-            );
-
-            // if (rootId in rootsRepo && rootsRepo[rootId]) return;
-            // dispatch(setRootLoading(true));
-
-            // const result = await getRootById(rootId);
-            // const data = result.data as RootFullModel;
-
-            // const payload = { rootId, data } as setRootByIdPayloadType;
-
-            // dispatch(setRootById(payload));
-
-            // dispatch(setRootLoading(false));
+            await openDerivationBranch(recordId, rootId);
         },
-        [
-            // dispatch,
-            rootsRepo,
-            // createDerivationBranch,
-            derivationBranchForEdit?.derivationBranch.dbrId,
-            duplicateDerivationBranchId,
-            // getRootByDerivBranchId,
-            // updateDerivationBranch,
-        ]
+        [createDerivationBranch, updateDerivationBranch, openDerivationBranch]
     );
 
     return [

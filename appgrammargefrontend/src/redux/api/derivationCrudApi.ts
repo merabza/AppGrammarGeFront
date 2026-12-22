@@ -10,7 +10,6 @@ import { buildErrorMessage } from "../../appcarcass/redux/types/errorTypes";
 import {
     setDeleteFailureDerivation,
     setDerivationBranchForEdit,
-    setduplicateDerivationBranchId,
 } from "../slices/derivationCrudSlice";
 import type { DerivationBranchData } from "../../derivationTreeEditor/TypesAndSchemas/DerivationBranchDataTypeAndSchema";
 
@@ -83,9 +82,7 @@ export const derivationCrudApi = createApi({
             },
             async onQueryStarted(_, { dispatch, queryFulfilled }) {
                 try {
-                    const queryResult = await queryFulfilled;
-                    const { data } = queryResult;
-                    dispatch(setduplicateDerivationBranchId(data));
+                    await queryFulfilled;
                 } catch (error) {
                     dispatch(
                         setAlertApiMutationError(buildErrorMessage(error))

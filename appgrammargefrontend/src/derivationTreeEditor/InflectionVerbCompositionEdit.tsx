@@ -286,14 +286,14 @@ const InflectionVerbCompositionEdit: FC = () => {
             }
         );
 
+        //გასუფთავება ფორმას საწყის მნიშვნელობებზე აბრუნებს, ამიტომ მხოლოდ წარმატებული შენახვის შემდეგ ხდება
         createOrUpdateInflectionVerbComposition(
             curInfIdVal,
             curDbrIdVal,
             currentRootId,
-            currentForm
+            currentForm,
+            clearUsedTables
         );
-
-        clearUsedTables();
     }
 
     //console.log("InflectionVerbCompositionEdit frm=",frm);
@@ -353,9 +353,9 @@ const InflectionVerbCompositionEdit: FC = () => {
                                     curIvcIdVal,
                                     curInfIdVal,
                                     curDbrIdVal,
-                                    currentRootId
+                                    currentRootId,
+                                    clearUsedTables
                                 );
-                                clearUsedTables();
                             }}
                             onClearDeletingFailure={() => {
                                 dispatch(
@@ -396,9 +396,9 @@ const InflectionVerbCompositionEdit: FC = () => {
                                             curDbrIdVal,
                                             currentRootId,
                                             confirm,
-                                            withAllDescendants
+                                            withAllDescendants,
+                                            clearUsedTables
                                         );
-                                        clearUsedTables();
                                     }}
                                     onClearConfirmRejectFailure={() => {
                                         clearConfirmRejectFailure();
@@ -514,6 +514,8 @@ const InflectionVerbCompositionEdit: FC = () => {
                             allowEdit={allowEditAndDelete}
                         />
                         <OneErrorRow allErrors={allErrors} />
+                        {/* სერვერის უარი შენახვის ღილაკთან, რომ გრძელ ფორმაშიც გამოჩნდეს */}
+                        <AlertMessages alertKind={EAlertKind.ApiMutation} />
                     </Form>
                 </div>
             </Col>

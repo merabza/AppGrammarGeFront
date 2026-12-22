@@ -2,16 +2,16 @@
 
 import { useCallback } from "react";
 
-import { useAppSelector } from "../../appcarcass/redux/hooks";
 import { useConfirmRejectDerivationBranchChangeMutation } from "../../redux/api/derivationCrudApi";
-import { funAfterSaveBranch } from "./derivationCommonFunctionsModule";
-import { useNavigate } from "react-router-dom";
+import { useOpenDerivationBranch } from "./useOpenDerivationBranch";
 
 export type fnConfirmRejectDerivationBranch = (
     curDbrIdVal: number | undefined,
     rootId: number | undefined,
     confirm: boolean,
-    withAllDescendants: boolean
+    withAllDescendants: boolean,
+    //იძახება მხოლოდ წარმატების შემდეგ, სანამ ხე გაიხსნება
+    onDone: () => void
 ) => void;
 
 export function useConfirmRejectDerivationBranch(): [
@@ -20,8 +20,7 @@ export function useConfirmRejectDerivationBranch(): [
     boolean,
     () => void
 ] {
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
+    const [openDerivationBranch] = useOpenDerivationBranch();
     const [
         ConfirmRejectDerivationBranch,
         {
@@ -36,19 +35,23 @@ export function useConfirmRejectDerivationBranch(): [
             dbrId: number | undefined,
             rootId: number | undefined,
             confirm: boolean,
-            withAllDescendants: boolean
+            withAllDescendants: boolean,
+            onDone: () => void
         ) => {
-            if (dbrId) {
-                ConfirmRejectDerivationBranch({
-                    dbrId,
-                    confirm,
-                    withAllDescendants,
-                });
+            if (!dbrId) return;
+            const { error } = await ConfirmRejectDerivationBranch({
+                dbrId,
+                confirm,
+                withAllDescendants,
+            });
+            //შეცდომას რედაქტორი აჩვენებს და ღია რჩება
+            if (error) return;
 
-                funAfterSaveBranch(dbrId, rootId, rootsRepo, null, navigate);
-            }
+            onDone();
+
+            await openDerivationBranch(dbrId, rootId);
         },
-        [rootsRepo]
+        [ConfirmRejectDerivationBranch, openDerivationBranch]
     );
 
     return [

@@ -2,16 +2,16 @@
 
 import { useCallback } from "react";
 
-import { useAppSelector } from "../../appcarcass/redux/hooks";
 import { useDeleteInflectionVerbCompositionMutation } from "../../redux/api/inflectionVerbCompositionCrudApi";
-import { funAfterSaveInflectionVerbComposition } from "./inflectionVerbCompositionCommonFunctionsModule";
-import { useNavigate } from "react-router-dom";
+import { useOpenInflectionVerbComposition } from "./useOpenInflectionVerbComposition";
 
 export type fnDeleteInflectionVerbComposition = (
     ivcId: number | undefined,
     infId: number | undefined,
     dbrId: number | undefined,
-    rootId: number | undefined
+    rootId: number | undefined,
+    //იძახება მხოლოდ წარმატების შემდეგ, სანამ ხე გაიხსნება
+    onDone: () => void
 ) => void;
 
 export function useDeleteInflectionVerbComposition(): [
@@ -19,8 +19,7 @@ export function useDeleteInflectionVerbComposition(): [
     boolean,
     boolean
 ] {
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
+    const [, openParent] = useOpenInflectionVerbComposition();
     const [
         DeleteInflectionVerbComposition,
         {
@@ -34,23 +33,19 @@ export function useDeleteInflectionVerbComposition(): [
             ivcId: number | undefined,
             infId: number | undefined,
             dbrId: number | undefined,
-            rootId: number | undefined
+            rootId: number | undefined,
+            onDone: () => void
         ) => {
-            if (infId) {
-                DeleteInflectionVerbComposition(infId);
+            if (!ivcId) return;
+            const { error } = await DeleteInflectionVerbComposition(ivcId);
+            //შეცდომას რედაქტორი აჩვენებს და ღია რჩება
+            if (error) return;
 
-                funAfterSaveInflectionVerbComposition(
-                    rootsRepo,
-                    rootId,
-                    dbrId,
-                    infId,
-                    ivcId,
-                    null,
-                    navigate
-                );
-            }
+            onDone();
+
+            openParent(ivcId, infId, dbrId, rootId);
         },
-        [rootsRepo]
+        [DeleteInflectionVerbComposition, openParent]
     );
 
     return [

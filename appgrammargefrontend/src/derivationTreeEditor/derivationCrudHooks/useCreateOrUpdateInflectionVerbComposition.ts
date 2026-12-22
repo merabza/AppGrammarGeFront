@@ -2,31 +2,26 @@
 
 import { useCallback } from "react";
 
-import { useAppDispatch, useAppSelector } from "../../appcarcass/redux/hooks";
 import {
     useCreateInflectionVerbCompositionMutation,
     useUpdateInflectionVerbCompositionMutation,
 } from "../../redux/api/inflectionVerbCompositionCrudApi";
-import { useLazyGetRootByInflectionVerbCompositionIdQuery } from "../../redux/api/rootsApi";
-import { setduplicateInflectionVerbCompositionId } from "../../redux/slices/inflectionVerbCompositionCrudSlice";
 import type { InflectionVerbCompositionData } from "../TypesAndSchemas/InflectionVerbCompositionDataTypeAndSchema";
-import { funAfterSaveInflectionVerbComposition } from "./inflectionVerbCompositionCommonFunctionsModule";
-import { useNavigate } from "react-router-dom";
+import { useOpenInflectionVerbComposition } from "./useOpenInflectionVerbComposition";
 
 export type fnCreateOrUpdateInflectionVerbComposition = (
     infId: number | undefined,
     dbrId: number | undefined,
     rootId: number | undefined,
-    InflectionVerbComposition: InflectionVerbCompositionData
+    InflectionVerbComposition: InflectionVerbCompositionData,
+    //იძახება მხოლოდ წარმატებული შენახვის შემდეგ, სანამ ძირები თავიდან ჩაიტვირთება
+    onSaved: () => void
 ) => void;
 
 export function useCreateOrUpdateInflectionVerbComposition(): [
     fnCreateOrUpdateInflectionVerbComposition,
     boolean
 ] {
-    const dispatch = useAppDispatch();
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
     const [
         createInflectionVerbComposition,
         { isLoading: creatingInflectionVerbComposition },
@@ -35,69 +30,40 @@ export function useCreateOrUpdateInflectionVerbComposition(): [
         updateInflectionVerbComposition,
         { isLoading: updatingInflectionVerbComposition },
     ] = useUpdateInflectionVerbCompositionMutation();
-    const {
-        inflectionVerbCompositionForEdit,
-        duplicateInflectionVerbCompositionId,
-    } = useAppSelector((state) => state.inflectionVerbCompositionCrudState);
-
-    const [getRootByInflectionVerbCompositionId] =
-        useLazyGetRootByInflectionVerbCompositionIdQuery();
+    const [openInflectionVerbComposition] = useOpenInflectionVerbComposition();
 
     const createOrUpdateInflectionVerbComposition = useCallback(
         async (
             infId: number | undefined,
             dbrId: number | undefined,
             rootId: number | undefined,
-            InflectionVerbComposition: InflectionVerbCompositionData
+            InflectionVerbComposition: InflectionVerbCompositionData,
+            onSaved: () => void
         ) => {
-            let ivcId: number | undefined;
-            dispatch(setduplicateInflectionVerbCompositionId(null));
-            if (dbrId) {
-                await updateInflectionVerbComposition(InflectionVerbComposition);
-                ivcId =
-                    InflectionVerbComposition.inflectionVerbComposition.ivcId;
+            //ახალ ჩანაწერს იდენტიფიკატორი ჯერ არ აქვს. მისამართი ამისთვის არ გამოდგება: მოსაგვარებელი საკითხებიდან
+            //ჩანაწერი მხოლოდ თავისი იდენტიფიკატორით იხსნება, ფუძისა და ძირის გარეშე
+            let recordId = InflectionVerbComposition.inflectionVerbComposition.ivcId;
+            if (recordId) {
+                const { data: duplicateId, error } = await updateInflectionVerbComposition(
+                    InflectionVerbComposition
+                );
+                //შეცდომას რედაქტორი აჩვენებს, შეყვანილი მონაცემები კი ფორმაში რჩება
+                if (error) return;
+                //დამოწმების უფლების გარეშე ცვლილება ჩანაწერის დუბლიკატში ინახება
+                recordId = duplicateId || recordId;
             } else {
-                await createInflectionVerbComposition(InflectionVerbComposition);
-                ivcId =
-                    inflectionVerbCompositionForEdit?.inflectionVerbComposition
-                        .ivcId;
+                const { data, error } = await createInflectionVerbComposition(
+                    InflectionVerbComposition
+                );
+                if (error) return;
+                recordId = data.inflectionVerbComposition.ivcId;
             }
 
-            //თავიდან ჩაიტვირთოს დერივაციის იდენტიფიკატორის მიხედვით ყველა საჭირო ძირი
-            if (ivcId)
-                await getRootByInflectionVerbCompositionId(ivcId).unwrap();
+            onSaved();
 
-            funAfterSaveInflectionVerbComposition(
-                rootsRepo,
-                rootId,
-                dbrId,
-                infId,
-                ivcId,
-                duplicateInflectionVerbCompositionId,
-                navigate
-            );
-
-            // if (rootId in rootsRepo && rootsRepo[rootId]) return;
-            // dispatch(setRootLoading(true));
-
-            // const result = await getRootById(rootId);
-            // const data = result.data as RootFullModel;
-
-            // const payload = { rootId, data } as setRootByIdPayloadType;
-
-            // dispatch(setRootById(payload));
-
-            // dispatch(setRootLoading(false));
+            await openInflectionVerbComposition(recordId, infId, dbrId, rootId);
         },
-        [
-            // dispatch,
-            rootsRepo,
-            // createInflectionVerbComposition,
-            inflectionVerbCompositionForEdit?.inflectionVerbComposition.ivcId,
-            duplicateInflectionVerbCompositionId,
-            // getRootByInflectionVerbCompositionId,
-            // updateInflectionVerbComposition,
-        ]
+        [createInflectionVerbComposition, updateInflectionVerbComposition, openInflectionVerbComposition]
     );
 
     return [

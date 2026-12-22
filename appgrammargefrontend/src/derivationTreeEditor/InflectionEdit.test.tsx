@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import alertReducer, {
     clearAllAlerts,
     setAlertApiLoadError,
+    setAlertApiMutationError,
 } from "../appcarcass/redux/slices/alertSlice";
 import masterDataReducer, {
     setMultipleLookupTableData,
@@ -45,9 +46,10 @@ const mocks = vi.hoisted(() => ({
     clearRootsByInflection: vi.fn(),
     getOneInflectionById: vi.fn(),
     checkLoadRootsByInflectionId: vi.fn(),
-    createOrUpdateInflection: vi.fn(),
-    deleteInflection: vi.fn(),
-    confirmRejectInflection: vi.fn(),
+    // the server accepts the save unless a test says otherwise
+    createOrUpdateInflection: vi.fn((...args: unknown[]) => (args[3] as () => void)()),
+    deleteInflection: vi.fn((...args: unknown[]) => (args[args.length - 1] as () => void)()),
+    confirmRejectInflection: vi.fn((...args: unknown[]) => (args[args.length - 1] as () => void)()),
     clearConfirmRejectFailure: vi.fn(),
     // what the hooks report; every test starts with the defaults set in beforeEach
     status: {
@@ -736,7 +738,7 @@ describe("InflectionEdit", () => {
                 inflectionPredecessors: [],
                 verb: null,
                 noun: { nounParadigmId: 22, nounPartOfSpeechId: 2 },
-            });
+            }, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByInflection).not.toHaveBeenCalled();
             expect(dispatch).toHaveBeenCalledWith(clearMemo());
@@ -928,6 +930,24 @@ describe("InflectionEdit", () => {
             expect(screen.getByLabelText("შედეგი")).toHaveValue("სჯულ-ი (სჯული, სჯულის)");
         });
 
+        it("keeps what was typed and shows the error when the server refuses the save", async () => {
+            const user = userEvent.setup();
+            mocks.createOrUpdateInflection.mockImplementationOnce(() => {});
+            const { store } = renderEditor("/inflEdit/95355/84/11872", loaded({ inflectionForEdit: existingNoun() }));
+
+            await user.type(screen.getByLabelText("შენიშვნა"), "ახალი");
+            await user.click(screen.getByRole("button", { name: "შენახვა" }));
+            act(() => {
+                store.dispatch(setAlertApiMutationError([{ errorCode: "x", errorMessage: "შენახვა ვერ მოხერხდა" }]));
+            });
+
+            expect(mocks.createOrUpdateInflection).toHaveBeenCalledTimes(1);
+            expect(mocks.clearTables).not.toHaveBeenCalled();
+            expect(mocks.clearRootsByInflection).not.toHaveBeenCalled();
+            expect(screen.getByText("შენახვა ვერ მოხერხდა")).toBeInTheDocument();
+            expect((screen.getByLabelText("შენიშვნა") as HTMLInputElement).value).toMatch(/ახალი$/);
+        });
+
         it("saves the changes with the ids of the derivation and the root", async () => {
             const user = userEvent.setup();
             const { dispatch } = renderEditor("/inflEdit/95355/84/11872", loaded({ inflectionForEdit: existingNoun() }));
@@ -939,7 +959,7 @@ describe("InflectionEdit", () => {
                 ...existingNoun(),
                 freeMorphemeIds: [222],
                 inflectionPredecessors: [{ baseNom: 1, parentBranchId: 84, phoneticsTypeId: null, phoneticsChangeId: null }],
-            });
+            }, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByInflection).toHaveBeenCalledWith(95355);
             expect(dispatch).toHaveBeenCalledWith(clearRoot(11872));
@@ -1031,7 +1051,7 @@ describe("InflectionEdit", () => {
             ).toBeInTheDocument();
             await user.click(within(dialog).getByRole("button", { name: "დიახ" }));
 
-            expect(mocks.deleteInflection).toHaveBeenCalledWith(95355, 84, 11872);
+            expect(mocks.deleteInflection).toHaveBeenCalledWith(95355, 84, 11872, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByInflection).toHaveBeenCalledWith(95355);
             expect(dispatch).toHaveBeenCalledWith(clearRoot(11872));
@@ -1071,7 +1091,7 @@ describe("InflectionEdit", () => {
             const dialog = await screen.findByRole("dialog");
             await user.click(within(dialog).getByRole("button", { name: "დიახ" }));
 
-            expect(mocks.confirmRejectInflection).toHaveBeenCalledWith(95355, 84, 11872, confirm, withAll);
+            expect(mocks.confirmRejectInflection).toHaveBeenCalledWith(95355, 84, 11872, confirm, withAll, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByInflection).toHaveBeenCalledWith(95355);
         });

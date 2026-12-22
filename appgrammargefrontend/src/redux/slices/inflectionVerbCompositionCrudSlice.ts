@@ -6,13 +6,11 @@ import type { InflectionVerbCompositionData } from "../../derivationTreeEditor/T
 export interface IInflectionVerbCompositionsCrudState {
     DeleteFailureInflectionVerbComposition: boolean;
     inflectionVerbCompositionForEdit: InflectionVerbCompositionData | null;
-    duplicateInflectionVerbCompositionId: number | null;
 }
 
 const initialState: IInflectionVerbCompositionsCrudState = {
     DeleteFailureInflectionVerbComposition: false,
     inflectionVerbCompositionForEdit: null,
-    duplicateInflectionVerbCompositionId: null,
 };
 
 export const inflectionVerbCompositionCrudSlice = createSlice({
@@ -25,13 +23,6 @@ export const inflectionVerbCompositionCrudSlice = createSlice({
             action: PayloadAction<InflectionVerbCompositionData>
         ) => {
             state.inflectionVerbCompositionForEdit = action.payload;
-        },
-        //////////////////////////////////////
-        setduplicateInflectionVerbCompositionId: (
-            state,
-            action: PayloadAction<number | null>
-        ) => {
-            state.duplicateInflectionVerbCompositionId = action.payload;
         },
         //////////////////////////////////////
         setDeleteFailureInflectionVerbComposition: (
@@ -49,6 +40,5 @@ export default inflectionVerbCompositionCrudSlice.reducer;
 
 export const {
     setInflectionVerbCompositionForEdit,
-    setduplicateInflectionVerbCompositionId,
     setDeleteFailureInflectionVerbComposition,
 } = inflectionVerbCompositionCrudSlice.actions;

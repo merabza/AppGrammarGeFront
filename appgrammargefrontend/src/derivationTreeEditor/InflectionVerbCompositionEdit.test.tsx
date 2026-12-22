@@ -1,11 +1,12 @@
 //InflectionVerbCompositionEdit.test.tsx
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setAlertApiMutationError } from "../appcarcass/redux/slices/alertSlice";
 import { createTestStore, type TestStoreOptions } from "../testUtils/testStore";
 import InflectionVerbCompositionEdit from "./InflectionVerbCompositionEdit";
 import type InflectionVerbCompositionPredecessors from "./InflectionVerbCompositionPredecessors";
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     getOneInflectionVerbCompositionById: vi.fn(),
     checkLoadRootsByInflectionVerbCompositionId: vi.fn(),
     save: vi.fn(),
+    clearTables: vi.fn(),
     // the predecessors the page gave the replaced predecessors' editor last
     predecessors: undefined as unknown,
 }));
@@ -23,7 +25,7 @@ vi.mock("../appcarcass/masterdata/masterDataHooks/useCheckLoadMdTables", () => (
     useCheckLoadMdTables: () => [vi.fn()],
 }));
 vi.mock("../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo", () => ({
-    useClearTablesFromRepo: () => [vi.fn()],
+    useClearTablesFromRepo: () => [mocks.clearTables],
 }));
 vi.mock("../redux/api/inflectionVerbCompositionCrudApi", () => ({
     useLazyGetOneInflectionVerbCompositionByIdQuery: () => [
@@ -100,6 +102,7 @@ function renderEditor(path: string, user: TestStoreOptions["user"] = { userName:
             </MemoryRouter>
         </Provider>
     );
+    return store;
 }
 
 describe("InflectionVerbCompositionEdit", () => {
@@ -135,7 +138,7 @@ describe("InflectionVerbCompositionEdit", () => {
     // the database does not store a composition without a classifier
     it("saves only after a classifier is chosen", async () => {
         const user = userEvent.setup();
-        renderEditor("/inflVerbCompEdit/56/109977/35158/21624");
+        const store = renderEditor("/inflVerbCompEdit/56/109977/35158/21624");
         const classifier = screen.getByLabelText("კლასიფიკატორი");
         const save = screen.getByRole("button", { name: "შენახვა" });
 
@@ -153,8 +156,20 @@ describe("InflectionVerbCompositionEdit", () => {
             21624,
             expect.objectContaining({
                 inflectionVerbComposition: expect.objectContaining({ ivcId: 56, classifierId: 14 }),
-            })
+            }),
+            expect.any(Function)
         );
+
+        // nothing is cleared until the server accepts the save, so a refused form stays as it is
+        expect(mocks.clearTables).not.toHaveBeenCalled();
+        expect(classifier).toHaveDisplayValue("ქეგლი");
+        act(() => {
+            store.dispatch(setAlertApiMutationError([{ errorCode: "x", errorMessage: "შენახვა ვერ მოხერხდა" }]));
+        });
+        expect(screen.getByText("შენახვა ვერ მოხერხდა")).toBeInTheDocument();
+
+        act(() => mocks.save.mock.lastCall?.[4]());
+        expect(mocks.clearTables).toHaveBeenCalledTimes(1);
     });
 
     it("offers neither deleting nor confirming a new composition", () => {

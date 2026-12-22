@@ -10,7 +10,6 @@ import { buildErrorMessage } from "../../appcarcass/redux/types/errorTypes";
 import {
     setDeleteFailureInflectionVerbComposition,
     setInflectionVerbCompositionForEdit,
-    setduplicateInflectionVerbCompositionId,
 } from "../slices/inflectionVerbCompositionCrudSlice";
 import type { InflectionVerbCompositionData } from "../../derivationTreeEditor/TypesAndSchemas/InflectionVerbCompositionDataTypeAndSchema";
 
@@ -82,9 +81,7 @@ export const inflectionVerbCompositionCrudApi = createApi({
             },
             async onQueryStarted(_, { dispatch, queryFulfilled }) {
                 try {
-                    const queryResult = await queryFulfilled;
-                    const { data } = queryResult;
-                    dispatch(setduplicateInflectionVerbCompositionId(data));
+                    await queryFulfilled;
                 } catch (error) {
                     dispatch(
                         setAlertApiMutationError(buildErrorMessage(error))

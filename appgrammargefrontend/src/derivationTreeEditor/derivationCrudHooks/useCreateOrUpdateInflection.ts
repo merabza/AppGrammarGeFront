@@ -1,90 +1,60 @@
 //useCreateOrUpdateInflection.ts
 
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAppDispatch, useAppSelector } from "../../appcarcass/redux/hooks";
 import {
     useCreateInflectionMutation,
     useUpdateInflectionMutation,
 } from "../../redux/api/inflectionCrudApi";
-import { useLazyGetRootByInflectionIdQuery } from "../../redux/api/rootsApi";
-import { setduplicateInflectionId } from "../../redux/slices/inflectionCrudSlice";
 import type { InflectionData } from "../TypesAndSchemas/InflectionDataTypeAndSchema";
-import { funAfterSaveInflection } from "./inflectionCommonFunctionsModule";
-// import { funAfterSaveInflection } from "./inflectionCommonFunctionsModule";
+import { useOpenInflection } from "./useOpenInflection";
 
 export type fnCreateOrUpdateInflection = (
     curDbrIdVal: number | undefined,
     rootId: number | undefined,
-    Inflection: InflectionData
+    Inflection: InflectionData,
+    //იძახება მხოლოდ წარმატებული შენახვის შემდეგ, სანამ ძირები თავიდან ჩაიტვირთება
+    onSaved: () => void
 ) => void;
 
 export function useCreateOrUpdateInflection(): [
     fnCreateOrUpdateInflection,
     boolean
 ] {
-    const dispatch = useAppDispatch();
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
     const [createInflection, { isLoading: creatingInflection }] =
         useCreateInflectionMutation();
     const [updateInflection, { isLoading: updatingInflection }] =
         useUpdateInflectionMutation();
-    const { inflectionForEdit, duplicateInflectionId } = useAppSelector(
-        (state) => state.inflectionCrudState
-    );
-
-    const [getRootByInflectionId] = useLazyGetRootByInflectionIdQuery();
+    const [openInflection] = useOpenInflection();
 
     const createOrUpdateInflection = useCallback(
         async (
             dbrId: number | undefined,
             rootId: number | undefined,
-            Inflection: InflectionData
+            Inflection: InflectionData,
+            onSaved: () => void
         ) => {
-            let infId: number | undefined;
-            dispatch(setduplicateInflectionId(null));
-            if (dbrId) {
-                await updateInflection(Inflection);
-                infId = Inflection.inflection.infId;
+            //ახალ ჩანაწერს იდენტიფიკატორი ჯერ არ აქვს. მისამართი ამისთვის არ გამოდგება: მოსაგვარებელი საკითხებიდან
+            //ჩანაწერი მხოლოდ თავისი იდენტიფიკატორით იხსნება, ფუძისა და ძირის გარეშე
+            let recordId = Inflection.inflection.infId;
+            if (recordId) {
+                const { data: duplicateId, error } = await updateInflection(
+                    Inflection
+                );
+                //შეცდომას რედაქტორი აჩვენებს, შეყვანილი მონაცემები კი ფორმაში რჩება
+                if (error) return;
+                //დამოწმების უფლების გარეშე ცვლილება ჩანაწერის დუბლიკატში ინახება
+                recordId = duplicateId || recordId;
             } else {
-                await createInflection(Inflection);
-                infId = inflectionForEdit?.inflection.infId;
+                const { data, error } = await createInflection(Inflection);
+                if (error) return;
+                recordId = data.inflection.infId;
             }
 
-            //თავიდან ჩაიტვირთოს დერივაციის იდენტიფიკატორის მიხედვით ყველა საჭირო ძირი
-            if (infId) await getRootByInflectionId(infId).unwrap();
+            onSaved();
 
-            funAfterSaveInflection(
-                rootsRepo,
-                rootId,
-                dbrId,
-                infId,
-                duplicateInflectionId,
-                navigate
-            );
-
-            // if (rootId in rootsRepo && rootsRepo[rootId]) return;
-            // dispatch(setRootLoading(true));
-
-            // const result = await getRootById(rootId);
-            // const data = result.data as RootFullModel;
-
-            // const payload = { rootId, data } as setRootByIdPayloadType;
-
-            // dispatch(setRootById(payload));
-
-            // dispatch(setRootLoading(false));
+            await openInflection(recordId, dbrId, rootId);
         },
-        [
-            // dispatch,
-            rootsRepo,
-            // createInflection,
-            inflectionForEdit?.inflection.infId,
-            duplicateInflectionId,
-            // getRootByInflectionId,
-            // updateInflection,
-        ]
+        [createInflection, updateInflection, openInflection]
     );
 
     return [createOrUpdateInflection, creatingInflection || updatingInflection];

@@ -706,9 +706,13 @@ const InflectionEdit: FC = () => {
       if (pred.phoneticsTypeId === 0) arr[index].phoneticsTypeId = null;
     });
 
-    createOrUpdateInflection(curDbrIdVal, currentRootId, currentForm);
-
-    clearUsedTables();
+    //გასუფთავება ფორმას საწყის მნიშვნელობებზე აბრუნებს, ამიტომ მხოლოდ წარმატებული შენახვის შემდეგ ხდება
+    createOrUpdateInflection(
+      curDbrIdVal,
+      currentRootId,
+      currentForm,
+      clearUsedTables
+    );
   }
 
   // console.log("InflectionEdit frm=", frm);
@@ -757,8 +761,12 @@ const InflectionEdit: FC = () => {
               workingOnDelete={workingOnDeleteInflection}
               DeleteFailure={DeleteFailure}
               onDelete={() => {
-                deleteInflection(curInfIdVal, curDbrIdVal, currentRootId);
-                clearUsedTables();
+                deleteInflection(
+                  curInfIdVal,
+                  curDbrIdVal,
+                  currentRootId,
+                  clearUsedTables
+                );
               }}
               onClearDeletingFailure={() => {
                 dispatch(setDeleteFailureInflection(false));
@@ -781,9 +789,9 @@ const InflectionEdit: FC = () => {
                       curDbrIdVal,
                       currentRootId,
                       confirm,
-                      withAllDescendants
+                      withAllDescendants,
+                      clearUsedTables
                     );
-                    clearUsedTables();
                   }}
                   onClearConfirmRejectFailure={() => {
                     clearConfirmRejectFailure();
@@ -1083,6 +1091,8 @@ const InflectionEdit: FC = () => {
               allowEdit={allowEditAndDelete}
             />
             <OneErrorRow allErrors={allErrors} />
+            {/* სერვერის უარი შენახვის ღილაკთან, რომ გრძელ ფორმაშიც გამოჩნდეს */}
+            <AlertMessages alertKind={EAlertKind.ApiMutation} />
           </Form>
         </div>
       </Col>

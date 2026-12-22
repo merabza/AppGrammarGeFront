@@ -1,20 +1,19 @@
 //useDeleteInflection.ts
 
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAppSelector } from "../../appcarcass/redux/hooks";
 import { useDeleteInflectionMutation } from "../../redux/api/inflectionCrudApi";
-import { funAfterSaveInflection } from "./inflectionCommonFunctionsModule";
+import { useOpenInflection } from "./useOpenInflection";
 
 export type fnDeleteInflection = (
     infId: number | undefined,
     dbrId: number | undefined,
-    rootId: number | undefined
+    rootId: number | undefined,
+    //იძახება მხოლოდ წარმატების შემდეგ, სანამ ხე გაიხსნება
+    onDone: () => void
 ) => void;
 
 export function useDeleteInflection(): [fnDeleteInflection, boolean, boolean] {
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
+    const [, openParent] = useOpenInflection();
     const [
         DeleteInflection,
         { isLoading: workingOnDeleteInflection, isError: DeleteFailure },
@@ -24,22 +23,19 @@ export function useDeleteInflection(): [fnDeleteInflection, boolean, boolean] {
         async (
             infId: number | undefined,
             dbrId: number | undefined,
-            rootId: number | undefined
+            rootId: number | undefined,
+            onDone: () => void
         ) => {
-            if (infId) {
-                DeleteInflection(infId);
+            if (!infId) return;
+            const { error } = await DeleteInflection(infId);
+            //შეცდომას რედაქტორი აჩვენებს და ღია რჩება
+            if (error) return;
 
-                funAfterSaveInflection(
-                    rootsRepo,
-                    rootId,
-                    dbrId,
-                    infId,
-                    null,
-                    navigate
-                );
-            }
+            onDone();
+
+            openParent(infId, dbrId, rootId);
         },
-        [rootsRepo]
+        [DeleteInflection, openParent]
     );
 
     return [deleteInflection, workingOnDeleteInflection, DeleteFailure];

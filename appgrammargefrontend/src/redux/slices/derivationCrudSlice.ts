@@ -6,13 +6,11 @@ import type { DerivationBranchData } from "../../derivationTreeEditor/TypesAndSc
 export interface IDerivationsCrudState {
     DeleteFailureDerivation: boolean;
     derivationBranchForEdit: DerivationBranchData | null;
-    duplicateDerivationBranchId: number | null;
 }
 
 const initialState: IDerivationsCrudState = {
     DeleteFailureDerivation: false,
     derivationBranchForEdit: null,
-    duplicateDerivationBranchId: null,
 };
 
 export const derivationCrudSlice = createSlice({
@@ -27,13 +25,6 @@ export const derivationCrudSlice = createSlice({
             state.derivationBranchForEdit = action.payload;
         },
         //////////////////////////////////////
-        setduplicateDerivationBranchId: (
-            state,
-            action: PayloadAction<number | null>
-        ) => {
-            state.duplicateDerivationBranchId = action.payload;
-        },
-        //////////////////////////////////////
         setDeleteFailureDerivation: (state, action: PayloadAction<boolean>) => {
             state.DeleteFailureDerivation = action.payload;
         },
@@ -46,6 +37,5 @@ export default derivationCrudSlice.reducer;
 
 export const {
     setDerivationBranchForEdit,
-    setduplicateDerivationBranchId,
     setDeleteFailureDerivation,
 } = derivationCrudSlice.actions;

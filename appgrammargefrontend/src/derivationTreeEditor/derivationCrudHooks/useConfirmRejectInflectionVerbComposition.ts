@@ -2,10 +2,8 @@
 
 import { useCallback } from "react";
 
-import { useAppSelector } from "../../appcarcass/redux/hooks";
 import { useConfirmRejectInflectionVerbCompositionChangeMutation } from "../../redux/api/inflectionVerbCompositionCrudApi";
-import { funAfterSaveInflectionVerbComposition } from "./inflectionVerbCompositionCommonFunctionsModule";
-import { useNavigate } from "react-router-dom";
+import { useOpenInflectionVerbComposition } from "./useOpenInflectionVerbComposition";
 
 export type fnConfirmRejectInflectionVerbComposition = (
     ivcId: number | undefined,
@@ -13,7 +11,9 @@ export type fnConfirmRejectInflectionVerbComposition = (
     dbrId: number | undefined,
     rootId: number | undefined,
     confirm: boolean,
-    withAllDescendants: boolean
+    withAllDescendants: boolean,
+    //იძახება მხოლოდ წარმატების შემდეგ, სანამ ხე გაიხსნება
+    onDone: () => void
 ) => void;
 
 export function useConfirmRejectInflectionVerbComposition(): [
@@ -22,8 +22,7 @@ export function useConfirmRejectInflectionVerbComposition(): [
     boolean,
     () => void
 ] {
-    const { rootsRepo } = useAppSelector((state) => state.rootsState);
-    const navigate = useNavigate();
+    const [openInflectionVerbComposition] = useOpenInflectionVerbComposition();
     const [
         ConfirmRejectInflectionVerbComposition,
         {
@@ -40,27 +39,23 @@ export function useConfirmRejectInflectionVerbComposition(): [
             dbrId: number | undefined,
             rootId: number | undefined,
             confirm: boolean,
-            withAllDescendants: boolean
+            withAllDescendants: boolean,
+            onDone: () => void
         ) => {
-            if (ivcId) {
-                ConfirmRejectInflectionVerbComposition({
-                    ivcId,
-                    confirm,
-                    withAllDescendants,
-                });
+            if (!ivcId) return;
+            const { error } = await ConfirmRejectInflectionVerbComposition({
+                ivcId,
+                confirm,
+                withAllDescendants,
+            });
+            //შეცდომას რედაქტორი აჩვენებს და ღია რჩება
+            if (error) return;
 
-                funAfterSaveInflectionVerbComposition(
-                    rootsRepo,
-                    rootId,
-                    dbrId,
-                    infId,
-                    ivcId,
-                    null,
-                    navigate
-                );
-            }
+            onDone();
+
+            await openInflectionVerbComposition(ivcId, infId, dbrId, rootId);
         },
-        [rootsRepo]
+        [ConfirmRejectInflectionVerbComposition, openInflectionVerbComposition]
     );
 
     return [

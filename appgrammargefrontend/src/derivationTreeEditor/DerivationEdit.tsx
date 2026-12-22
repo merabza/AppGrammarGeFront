@@ -537,9 +537,8 @@ const DerivationEdit: FC = () => {
       if (pred.phoneticsChangeId === 0) arr[index].phoneticsChangeId = null;
     });
 
-    createOrUpdateDerivationBranch(curDbrIdVal, currentRootId, currentForm);
-
-    clearUsedTables();
+    //გასუფთავება ფორმას საწყის მნიშვნელობებზე აბრუნებს, ამიტომ მხოლოდ წარმატებული შენახვის შემდეგ ხდება
+    createOrUpdateDerivationBranch(currentRootId, currentForm, clearUsedTables);
   }
 
   const derivationBranchResultName =
@@ -578,8 +577,7 @@ const DerivationEdit: FC = () => {
             workingOnDelete={workingOnDeleteDerivationBranch}
             DeleteFailure={DeleteFailure}
             onDelete={() => {
-              deleteDerivation(curDbrIdVal, currentRootId);
-              clearUsedTables();
+              deleteDerivation(curDbrIdVal, currentRootId, clearUsedTables);
             }}
             onClearDeletingFailure={() => {
               dispatch(setDeleteFailureDerivation(false));
@@ -602,9 +600,9 @@ const DerivationEdit: FC = () => {
                     curDbrIdVal,
                     currentRootId,
                     confirm,
-                    withAllDescendants
+                    withAllDescendants,
+                    clearUsedTables
                   );
-                  clearUsedTables();
                 }}
                 onClearConfirmRejectFailure={() => {
                   clearConfirmRejectFailure();
@@ -792,6 +790,8 @@ const DerivationEdit: FC = () => {
             allowEdit={allowEditAndDelete}
           />
           <OneErrorRow allErrors={allErrors} />
+          {/* სერვერის უარი შენახვის ღილაკთან, რომ გრძელ ფორმაშიც გამოჩნდეს */}
+          <AlertMessages alertKind={EAlertKind.ApiMutation} />
         </Form>
       </Col>
     </Row>

@@ -7,7 +7,7 @@ import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type MultiCombEditor from "../appcarcass/editorParts/MultiCombEditor";
-import { clearAllAlerts, setAlertApiLoadError } from "../appcarcass/redux/slices/alertSlice";
+import { clearAllAlerts, setAlertApiLoadError, setAlertApiMutationError } from "../appcarcass/redux/slices/alertSlice";
 import { setMultipleLookupTableData, setMultipleTableData } from "../appcarcass/redux/slices/masterdataSlice";
 import type { ILookup } from "../appcarcass/redux/types/masterdataTypes";
 import type {
@@ -36,9 +36,10 @@ const mocks = vi.hoisted(() => ({
     clearRootsByDerivation: vi.fn(),
     getOneDerivationBranchById: vi.fn(),
     checkLoadRootsByBranchId: vi.fn(),
-    createOrUpdateDerivationBranch: vi.fn(),
-    deleteDerivation: vi.fn(),
-    confirmRejectDerivation: vi.fn(),
+    // the server accepts the save unless a test says otherwise
+    createOrUpdateDerivationBranch: vi.fn((...args: unknown[]) => (args[2] as () => void)()),
+    deleteDerivation: vi.fn((...args: unknown[]) => (args[args.length - 1] as () => void)()),
+    confirmRejectDerivation: vi.fn((...args: unknown[]) => (args[args.length - 1] as () => void)()),
     clearConfirmRejectFailure: vi.fn(),
     // what the hooks report; every test starts with all of it false
     status: {
@@ -341,7 +342,7 @@ function baseLink(itemId: number) {
 const noBaseLink = null as unknown as BaseLinkElement;
 
 function lastSaved() {
-    return mocks.createOrUpdateDerivationBranch.mock.lastCall?.[2] as DerivationBranchData;
+    return mocks.createOrUpdateDerivationBranch.mock.lastCall?.[1] as DerivationBranchData;
 }
 
 describe("DerivationEdit", () => {
@@ -560,7 +561,7 @@ describe("DerivationEdit", () => {
             act(() => basesProps().onMorphemeChange(2, 121));
             await user.click(screen.getByRole("button", { name: "შექმნა" }));
 
-            expect(mocks.createOrUpdateDerivationBranch).toHaveBeenCalledWith(0, 0, {
+            expect(mocks.createOrUpdateDerivationBranch).toHaveBeenCalledWith(0, {
                 derivationBranch: {
                     dbrId: 0,
                     classifierId: 14,
@@ -572,7 +573,24 @@ describe("DerivationEdit", () => {
                 basePhoneticsCombDetails: [],
                 freeMorphemeIds: [112, 121],
                 derivationPredecessors: [],
+            }, expect.any(Function));
+        });
+
+        it("keeps what was chosen and shows the error when the server refuses the save", async () => {
+            const user = userEvent.setup();
+            mocks.createOrUpdateDerivationBranch.mockImplementationOnce(() => {});
+            const { store } = renderEditor("/derivEdit", loaded());
+
+            await user.selectOptions(modelSelect(), "82");
+            await user.click(screen.getByRole("button", { name: "შექმნა" }));
+            act(() => {
+                store.dispatch(setAlertApiMutationError([{ errorCode: "x", errorMessage: "შენახვა ვერ მოხერხდა" }]));
             });
+
+            expect(mocks.createOrUpdateDerivationBranch).toHaveBeenCalledTimes(1);
+            expect(mocks.clearTables).not.toHaveBeenCalled();
+            expect(screen.getByText("შენახვა ვერ მოხერხდა")).toBeInTheDocument();
+            expect(modelSelect()).toHaveValue("82");
         });
 
         it("clears the cached data the new derivation changes", async () => {
@@ -798,11 +816,11 @@ describe("DerivationEdit", () => {
             act(() => basesProps().onMorphemeChange(2, 121));
             await user.click(screen.getByRole("button", { name: "შენახვა" }));
 
-            expect(mocks.createOrUpdateDerivationBranch).toHaveBeenCalledWith(80, 7, {
+            expect(mocks.createOrUpdateDerivationBranch).toHaveBeenCalledWith(7, {
                 ...existing(),
                 freeMorphemeIds: [112, 121],
                 derivationPredecessors: [{ baseNom: 1, parentBranchId: 500, phoneticsChangeId: null, phoneticsTypeId: 0 }],
-            });
+            }, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByDerivation).toHaveBeenCalledWith(80);
         });
@@ -920,7 +938,7 @@ describe("DerivationEdit", () => {
             ).toBeInTheDocument();
             await user.click(within(dialog).getByRole("button", { name: "დიახ" }));
 
-            expect(mocks.deleteDerivation).toHaveBeenCalledWith(80, 7);
+            expect(mocks.deleteDerivation).toHaveBeenCalledWith(80, 7, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByDerivation).toHaveBeenCalledWith(80);
             expect(dispatch).toHaveBeenCalledWith(clearMemo());
@@ -960,7 +978,7 @@ describe("DerivationEdit", () => {
             const dialog = await screen.findByRole("dialog");
             await user.click(within(dialog).getByRole("button", { name: "დიახ" }));
 
-            expect(mocks.confirmRejectDerivation).toHaveBeenCalledWith(80, 7, confirm, withAll);
+            expect(mocks.confirmRejectDerivation).toHaveBeenCalledWith(80, 7, confirm, withAll, expect.any(Function));
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByDerivation).toHaveBeenCalledWith(80);
         });
