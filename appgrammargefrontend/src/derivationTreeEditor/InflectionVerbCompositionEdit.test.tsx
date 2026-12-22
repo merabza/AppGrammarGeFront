@@ -1,6 +1,7 @@
 //InflectionVerbCompositionEdit.test.tsx
 
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -13,6 +14,7 @@ import type { InflectionVerbCompositionData } from "./TypesAndSchemas/Inflection
 const mocks = vi.hoisted(() => ({
     getOneInflectionVerbCompositionById: vi.fn(),
     checkLoadRootsByInflectionVerbCompositionId: vi.fn(),
+    save: vi.fn(),
     // the predecessors the page gave the replaced predecessors' editor last
     predecessors: undefined as unknown,
 }));
@@ -36,7 +38,7 @@ vi.mock("./derivationCrudHooks/useClearRootsByInflectionVerbComposition", () => 
     useClearRootsByInflectionVerbComposition: () => [vi.fn()],
 }));
 vi.mock("./derivationCrudHooks/useCreateOrUpdateInflectionVerbComposition", () => ({
-    useCreateOrUpdateInflectionVerbComposition: () => [vi.fn(), false],
+    useCreateOrUpdateInflectionVerbComposition: () => [mocks.save, false],
 }));
 vi.mock("./derivationCrudHooks/useDeleteInflectionVerbComposition", () => ({
     useDeleteInflectionVerbComposition: () => [vi.fn(), false, false],
@@ -77,10 +79,12 @@ const editor = <InflectionVerbCompositionEdit />;
 // the creator of composition 56, with the confirm right
 const confirmer = { userName: "tester", appClaims: ["Confirm"] };
 
+const classifiers = [{ clfId: 14, clfKey: "kegli", clfName: "ქეგლი" }];
+
 function renderEditor(path: string, user: TestStoreOptions["user"] = { userName: "tester" }) {
     const store = createTestStore({
         user,
-        tables: { MorphemeRanges: [], Classifiers: [] },
+        tables: { MorphemeRanges: [], Classifiers: classifiers },
         inflectionVerbCompositionForEdit: composition,
     });
     render(
@@ -126,6 +130,31 @@ describe("InflectionVerbCompositionEdit", () => {
         expect(screen.getByRole("heading", { name: "ზმნური კომპოზიციის რედაქტორი" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "ამ ზმნური კომპოზიციის წაშლა" })).toBeInTheDocument();
         expect(screen.getByLabelText("სტატუსი")).toHaveValue("ახალი");
+    });
+
+    // the database does not store a composition without a classifier
+    it("saves only after a classifier is chosen", async () => {
+        const user = userEvent.setup();
+        renderEditor("/inflVerbCompEdit/56/109977/35158/21624");
+        const classifier = screen.getByLabelText("კლასიფიკატორი");
+        const save = screen.getByRole("button", { name: "შენახვა" });
+
+        expect(classifier).toHaveDisplayValue("აირჩიე კლასიფიკატორი");
+        expect(screen.getByText("კლასიფიკატორი არჩეული უნდა იყოს")).toBeInTheDocument();
+        expect(save).toBeDisabled();
+
+        await user.selectOptions(classifier, "ქეგლი");
+        expect(screen.queryByText("კლასიფიკატორი არჩეული უნდა იყოს")).not.toBeInTheDocument();
+        await user.click(save);
+
+        expect(mocks.save).toHaveBeenCalledExactlyOnceWith(
+            109977,
+            35158,
+            21624,
+            expect.objectContaining({
+                inflectionVerbComposition: expect.objectContaining({ ivcId: 56, classifierId: 14 }),
+            })
+        );
     });
 
     it("offers neither deleting nor confirming a new composition", () => {

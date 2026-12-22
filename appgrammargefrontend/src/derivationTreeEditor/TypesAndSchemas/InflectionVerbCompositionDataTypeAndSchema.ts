@@ -29,7 +29,12 @@ export const inflectionVerbCompositionDataSchema = yup.object().shape({
         ivcId: yup.number().integer().default(0).required(),
         ivcName: yup.string().default(""),
         ivcSamples: yup.string().default(""),
-        classifierId: yup.number().integer().default(0),
+        classifierId: yup
+            .number()
+            .integer()
+            .positive("კლასიფიკატორი არჩეული უნდა იყოს")
+            .required("კლასიფიკატორი არჩეული უნდა იყოს")
+            .default(0),
         recordStatusId: yup
             .number()
             .integer()

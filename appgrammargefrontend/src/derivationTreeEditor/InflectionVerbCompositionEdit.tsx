@@ -425,12 +425,14 @@ const InflectionVerbCompositionEdit: FC = () => {
                                     frm.inflectionVerbComposition.classifierId
                                 }
                                 dataMember={classifiers}
-                                firstItem={{ id: 0, name: "არცერთი" }}
+                                firstItem={{
+                                    id: 0,
+                                    name: "აირჩიე კლასიფიკატორი",
+                                }}
                                 valueMember="clfId"
                                 displayMember="clfName"
                                 sortByDisplayMember={true}
                                 getError={getError}
-                                firstItemIsSelectable
                                 onChangeValue={changeField}
                             />
 
