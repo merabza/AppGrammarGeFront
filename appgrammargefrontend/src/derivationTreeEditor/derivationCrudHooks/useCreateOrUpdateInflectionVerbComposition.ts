@@ -53,11 +53,11 @@ export function useCreateOrUpdateInflectionVerbComposition(): [
             let ivcId: number | undefined;
             dispatch(setduplicateInflectionVerbCompositionId(null));
             if (dbrId) {
-                updateInflectionVerbComposition(InflectionVerbComposition);
+                await updateInflectionVerbComposition(InflectionVerbComposition);
                 ivcId =
                     InflectionVerbComposition.inflectionVerbComposition.ivcId;
             } else {
-                createInflectionVerbComposition(InflectionVerbComposition);
+                await createInflectionVerbComposition(InflectionVerbComposition);
                 ivcId =
                     inflectionVerbCompositionForEdit?.inflectionVerbComposition
                         .ivcId;

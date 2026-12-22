@@ -45,10 +45,10 @@ export function useCreateOrUpdateInflection(): [
             let infId: number | undefined;
             dispatch(setduplicateInflectionId(null));
             if (dbrId) {
-                updateInflection(Inflection);
+                await updateInflection(Inflection);
                 infId = Inflection.inflection.infId;
             } else {
-                createInflection(Inflection);
+                await createInflection(Inflection);
                 infId = inflectionForEdit?.inflection.infId;
             }
 

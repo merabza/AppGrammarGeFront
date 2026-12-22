@@ -44,10 +44,10 @@ export function useCreateOrUpdateDerivationBranch(): [
             let dbrId: number | undefined;
             dispatch(setduplicateDerivationBranchId(null));
             if (curDbrIdVal) {
-                updateDerivationBranch(DerivationBranch);
+                await updateDerivationBranch(DerivationBranch);
                 dbrId = DerivationBranch.derivationBranch.dbrId;
             } else {
-                createDerivationBranch(DerivationBranch);
+                await createDerivationBranch(DerivationBranch);
                 dbrId = derivationBranchForEdit?.derivationBranch.dbrId;
             }
 
