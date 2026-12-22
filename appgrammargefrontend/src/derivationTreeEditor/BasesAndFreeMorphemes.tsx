@@ -42,7 +42,8 @@ type BasesAndFreeMorphemesProps = {
   onMorphemeChange: (index: number, value: number) => void;
   onPredecessorChange: (
     baseNom: number,
-    baseLinkElement: BaseLinkElement
+    //null - ფუძე მოხსნილია
+    baseLinkElement: BaseLinkElement | null
   ) => void;
   onPredecessorPhoneticsTypeChange: (index: number, value: number) => void;
 };
@@ -138,8 +139,11 @@ const BasesAndFreeMorphemes: FC<BasesAndFreeMorphemesProps> = (props) => {
 
         //console.log("BaseFreeMorphsChoicer render predecessors=", predecessors);
 
+        //ფუძის ნომერი შეიძლება 0-იც იყოს (სახელის ერთადერთი ფუძე), ამიტომ მისი არქონა მხოლოდ null-ია
+        const baseNom = range.mrBaseNom;
+
         const curDerivPre = predecessors
-          ? predecessors.find((depre) => depre.baseNom === range.mrBaseNom)
+          ? predecessors.find((depre) => depre.baseNom === baseNom)
           : null;
 
         //console.log("BaseFreeMorphsChoicer render curDerivPre=", curDerivPre);
@@ -194,25 +198,19 @@ const BasesAndFreeMorphemes: FC<BasesAndFreeMorphemesProps> = (props) => {
                   formControlClassName="mr-sm-2"
                   value={parentBranchId}
                   memodict={memoDictConverted}
-                  // onTextChange={(searchValue) => {
-                  //   //range.text = searchValue;
-                  //   if (range.mrBaseNom)
-                  //     onPredecessorChange(
-                  //       range.mrBaseNom,
-                  //       searchValue
-                  //     ); /*setBaseSearchValue(searchValue)*/
-                  // }}
+                  onTextChange={(searchValue) => {
+                    //ველის გასუფთავება ფუძეს ხსნის
+                    if (!searchValue && curDerivPre && baseNom !== null)
+                      onPredecessorChange(baseNom, null);
+                  }}
                   loadDropDown={(searchValue) =>
                     getBasesForDropDown(searchValue)
                   }
                   // loading={basesForDropdownloading}
                   onSelectedElement={(item) => {
                     //console.log("BaseFreeMorphsChoicer onSelectedElement {range, item}=", { range, item });
-                    if (range.mrBaseNom)
-                      onPredecessorChange(
-                        range.mrBaseNom,
-                        item as BaseLinkElement
-                      );
+                    if (baseNom !== null)
+                      onPredecessorChange(baseNom, item as BaseLinkElement);
                   }}
                   getTextByValue={(val) => {
                     //console.log("BaseFreeMorphsChoicer getTextByValue val=", val);
@@ -269,8 +267,8 @@ const BasesAndFreeMorphemes: FC<BasesAndFreeMorphemesProps> = (props) => {
                 firstItemIsSelectable
                 getError={getError}
                 onChangeValue={(_, value) => {
-                  if (range.mrBaseNom)
-                    onPredecessorPhoneticsTypeChange(range.mrBaseNom, value);
+                  if (baseNom !== null)
+                    onPredecessorPhoneticsTypeChange(baseNom, value);
                 }}
               />
             )}
@@ -293,8 +291,8 @@ const BasesAndFreeMorphemes: FC<BasesAndFreeMorphemesProps> = (props) => {
                   firstItemIsSelectable
                   getError={getError}
                   onChangeValue={(_, value) => {
-                    if (range.mrBaseNom)
-                      onPredecessorPhoneticsTypeChange(range.mrBaseNom, value);
+                    if (baseNom !== null)
+                      onPredecessorPhoneticsTypeChange(baseNom, value);
                   }}
                 />
               )}
