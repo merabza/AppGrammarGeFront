@@ -43,6 +43,7 @@ export interface VerbInflectionModel {
 }
 export interface NounInflectionModel {
     nounParadigmId: number;
+    nounPartOfSpeechId: number;
 }
 
 export interface RootLinkQueryModel {
@@ -167,6 +168,12 @@ export const inflectionDataSchema = yup.object().shape({
                 .integer()
                 .positive("სახელის პარადიგმა არჩეული უნდა იყოს")
                 .required("სახელის პარადიგმა არჩეული უნდა იყოს")
+                .default(0),
+            nounPartOfSpeechId: yup
+                .number()
+                .integer()
+                .positive("მეტყველების ნაწილი არჩეული უნდა იყოს")
+                .required("მეტყველების ნაწილი არჩეული უნდა იყოს")
                 .default(0),
         })
         .default(null),

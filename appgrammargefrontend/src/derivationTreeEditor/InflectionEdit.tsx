@@ -17,6 +17,7 @@ import type {
   MorphemeRange,
   MorphemeRangeByInflectionBlock,
   NounParadigm,
+  NounPartOfSpeech,
   PersonVariabilityType,
   VerbParadigm,
   VerbPluralityType,
@@ -107,6 +108,9 @@ const InflectionEdit: FC = () => {
   ] as MorphemeRangeByInflectionBlock[];
   const phoneticsTypes = mdLookupRepo[ETableName.PhoneticsTypes] as ILookup[];
   const nounParadigms = mdataRepo[ETableName.NounParadigms] as NounParadigm[];
+  const nounPartsOfSpeech = mdataRepo[
+    ETableName.NounPartsOfSpeech
+  ] as NounPartOfSpeech[];
   const verbParadigms = mdataRepo[ETableName.VerbParadigms] as VerbParadigm[];
 
   const verbTypes = mdataRepo[ETableName.VerbTypes] as VerbType[];
@@ -158,6 +162,7 @@ const InflectionEdit: FC = () => {
       ETableName.InflectionBlocks,
       ETableName.MorphemeRangesByInflectionBlocks,
       ETableName.NounParadigms,
+      ETableName.NounPartsOfSpeech,
       ETableName.VerbParadigms,
       ETableName.VerbTypes,
       ETableName.VerbPluralityTypes,
@@ -444,7 +449,7 @@ const InflectionEdit: FC = () => {
           newForm.personVariabilityTypeIds = [];
         }
         if (newForm.noun === null) {
-          newForm.noun = { nounParadigmId: 0 };
+          newForm.noun = { nounParadigmId: 0, nounPartOfSpeechId: 0 };
         }
       }
 
@@ -661,6 +666,7 @@ const InflectionEdit: FC = () => {
     !inflectionBlocks ||
     !morphemeRangesByInflectionBlocks ||
     !nounParadigms ||
+    !nounPartsOfSpeech ||
     !verbParadigms ||
     !verbTypes ||
     !verbPluralityTypes ||
@@ -852,21 +858,39 @@ const InflectionEdit: FC = () => {
             {!!frm.inflection.inflectionTypeId && (
               <div>
                 {frm.noun && (
-                  <OneComboBoxControl
-                    controlId="noun.nounParadigmId"
-                    label="სახელის პარადიგმა"
-                    value={frm.noun.nounParadigmId}
-                    dataMember={nounParadigms}
-                    firstItem={{
-                      id: 0,
-                      name: "აირჩიე სახელის პარადიგმა",
-                    }}
-                    valueMember="npnId"
-                    displayMember="npnName"
-                    sortByDisplayMember={true}
-                    getError={getError}
-                    onChangeValue={changeField}
-                  />
+                  <div>
+                    <OneComboBoxControl
+                      controlId="noun.nounParadigmId"
+                      label="სახელის პარადიგმა"
+                      value={frm.noun.nounParadigmId}
+                      dataMember={nounParadigms}
+                      firstItem={{
+                        id: 0,
+                        name: "აირჩიე სახელის პარადიგმა",
+                      }}
+                      valueMember="npnId"
+                      displayMember="npnName"
+                      sortByDisplayMember={true}
+                      getError={getError}
+                      onChangeValue={changeField}
+                    />
+
+                    <OneComboBoxControl
+                      controlId="noun.nounPartOfSpeechId"
+                      label="მეტყველების ნაწილი"
+                      value={frm.noun.nounPartOfSpeechId}
+                      dataMember={nounPartsOfSpeech}
+                      firstItem={{
+                        id: 0,
+                        name: "აირჩიე მეტყველების ნაწილი",
+                      }}
+                      valueMember="npsId"
+                      displayMember="npsName"
+                      sortByDisplayMember={true}
+                      getError={getError}
+                      onChangeValue={changeField}
+                    />
+                  </div>
                 )}
 
                 {frm.verb && (

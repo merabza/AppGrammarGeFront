@@ -216,6 +216,10 @@ const morphemes = [
 const phoneticsTypes: ILookup[] = [{ id: 36, name: "ა/ე მონაცვლე" }];
 
 const nounParadigms = [{ npnId: 22, npnKey: "n22", npnName: "ზეთისხილი" }];
+const nounPartsOfSpeech = [
+    { npsId: 1, npsKey: "Unknown", npsName: "უცნობი" },
+    { npsId: 2, npsKey: "Noun", npsName: "არსებითი სახელი" },
+];
 const verbParadigms = [
     { vpnId: 1, vpnKey: "v1", vpnName: "პირველი" },
     { vpnId: 2, vpnKey: "v2", vpnName: "მეორე" },
@@ -245,6 +249,7 @@ const tables = {
     InflectionBlocks: inflectionBlocks,
     MorphemeRangesByInflectionBlocks: rangesByInflectionBlocks,
     NounParadigms: nounParadigms,
+    NounPartsOfSpeech: nounPartsOfSpeech,
     VerbParadigms: verbParadigms,
     VerbTypes: verbTypes,
     VerbPluralityTypes: verbPluralityTypes,
@@ -278,7 +283,7 @@ function existingNoun(changes: Partial<InflectionData["inflection"]> = {}): Infl
         freeMorphemeIds: [221],
         inflectionPredecessors: [{ baseNom: 1, parentBranchId: 84, phoneticsTypeId: 0, phoneticsChangeId: null }],
         verb: null,
-        noun: { nounParadigmId: 22 },
+        noun: { nounParadigmId: 22, nounPartOfSpeechId: 2 },
     };
 }
 
@@ -549,6 +554,11 @@ describe("InflectionEdit", () => {
                 ["0", "აირჩიე სახელის პარადიგმა"],
                 ["22", "ზეთისხილი"],
             ]);
+            expect(optionsOf(screen.getByLabelText("მეტყველების ნაწილი"))).toEqual([
+                ["0", "აირჩიე მეტყველების ნაწილი"],
+                ["2", "არსებითი სახელი"],
+                ["1", "უცნობი"],
+            ]);
             expect(screen.queryByLabelText("ზმნის ტიპი")).not.toBeInTheDocument();
             const bases = basesProps();
             expect(bases.ranges.map((r) => [r.mrId, r.minNom, r.maxNom])).toEqual([
@@ -563,6 +573,7 @@ describe("InflectionEdit", () => {
             expect(bases.phoneticsTypes).toEqual(phoneticsTypes);
             expect(bases.predecessors).toEqual([]);
             expect(screen.queryByText("ფლექსიის ტიპი არჩეული უნდა იყოს")).not.toBeInTheDocument();
+            await userEvent.setup().selectOptions(screen.getByLabelText("მეტყველების ნაწილი"), "2");
             expect(screen.getByText("სახელის პარადიგმა არჩეული უნდა იყოს")).toBeInTheDocument();
         });
 
@@ -676,6 +687,7 @@ describe("InflectionEdit", () => {
             renderEditor("/inflEdit", loaded());
             await user.selectOptions(modelSelect(), "1");
             await user.selectOptions(screen.getByLabelText("სახელის პარადიგმა"), "22");
+            await user.selectOptions(screen.getByLabelText("მეტყველების ნაწილი"), "2");
             const save = screen.getByRole("button", { name: "შექმნა" });
 
             act(() => basesProps().onMorphemeChange(1, 221));
@@ -699,6 +711,10 @@ describe("InflectionEdit", () => {
             await user.selectOptions(classifierSelect(), "14");
             await user.selectOptions(modelSelect(), "1");
             await user.selectOptions(screen.getByLabelText("სახელის პარადიგმა"), "22");
+            // a new noun cannot be saved until its part of speech is chosen
+            expect(screen.getByText("მეტყველების ნაწილი არჩეული უნდა იყოს")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "შექმნა" })).toBeDisabled();
+            await user.selectOptions(screen.getByLabelText("მეტყველების ნაწილი"), "2");
             act(() => basesProps().onMorphemeChange(1, 222));
             await user.click(screen.getByRole("button", { name: "შექმნა" }));
 
@@ -719,7 +735,7 @@ describe("InflectionEdit", () => {
                 freeMorphemeIds: [222],
                 inflectionPredecessors: [],
                 verb: null,
-                noun: { nounParadigmId: 22 },
+                noun: { nounParadigmId: 22, nounPartOfSpeechId: 2 },
             });
             expect(mocks.clearTables).toHaveBeenCalledWith(null, tableNamesForLoad);
             expect(mocks.clearRootsByInflection).not.toHaveBeenCalled();
@@ -782,6 +798,7 @@ describe("InflectionEdit", () => {
             renderEditor("/inflEdit", loaded());
             await user.selectOptions(modelSelect(), "1");
             await user.selectOptions(screen.getByLabelText("სახელის პარადიგმა"), "22");
+            await user.selectOptions(screen.getByLabelText("მეტყველების ნაწილი"), "2");
             act(() => basesProps().onPredecessorChange(1, baseLink(84)));
             act(() => basesProps().onPredecessorChange(2, baseLink(700)));
 
@@ -833,6 +850,7 @@ describe("InflectionEdit", () => {
             expect(classifierSelect()).toHaveValue("14");
             expect(modelSelect()).toHaveValue("1");
             expect(screen.getByLabelText("სახელის პარადიგმა")).toHaveValue("22");
+            expect(screen.getByLabelText("მეტყველების ნაწილი")).toHaveValue("2");
             expect(basesProps().morphemes).toEqual([210, 221]);
             expect(basesProps().predecessors).toEqual(existingNoun().inflectionPredecessors);
             expect(mocks.children.paradigm as ParadigmProps).toEqual({ InflectionIdentifier: 95355 });

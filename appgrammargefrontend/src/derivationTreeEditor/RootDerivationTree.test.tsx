@@ -61,7 +61,13 @@ const inflectionTypes = [
     { iftId: 2, iftKey: "verb", iftName: "ზმნა", morphemeGroupId: 3, iftFileName: "Teal" },
 ] as InflectionType[];
 
-const tables = { Classifiers: classifiers, DerivationTypes: derivationTypes, InflectionTypes: inflectionTypes };
+const nounPartsOfSpeech = [{ npsId: 2, npsKey: "Noun", npsName: "არსებითი სახელი" }];
+const tables = {
+    Classifiers: classifiers,
+    DerivationTypes: derivationTypes,
+    InflectionTypes: inflectionTypes,
+    NounPartsOfSpeech: nounPartsOfSpeech,
+};
 
 function menu(...menLinkKeys: string[]): IMainMenuModel {
     return {
@@ -186,7 +192,12 @@ describe("RootDerivationTree", () => {
 
             expect(mocks.loadRootById).toHaveBeenCalledTimes(1);
             expect(mocks.loadRootById).toHaveBeenCalledWith(11872);
-            expect(mocks.checkLoadMdTables).toHaveBeenCalledWith(["Classifiers", "DerivationTypes", "InflectionTypes"]);
+            expect(mocks.checkLoadMdTables).toHaveBeenCalledWith([
+                "Classifiers",
+                "DerivationTypes",
+                "InflectionTypes",
+                "NounPartsOfSpeech",
+            ]);
         });
 
         it("loads a root once, even when the record of the address or the store changes", async () => {
@@ -314,9 +325,9 @@ describe("RootDerivationTree", () => {
 
             expect(textLinks()).toEqual([
                 ["ძირი: სჯულ (ქეგლი)", "/rootEdit/11872"],
-                ["სჯულ-ი (ქეგლი)", "/inflEdit/95355/84/11872"],
+                ["სჯულ-ი (ქეგლი) [არსებითი სახელი]", "/inflEdit/95355/84/11872"],
                 ["თვითსჯულ (ქეგლი)", "/derivEdit/62842/11872"],
-                ["თვითსჯულ-ი (ქეგლი)", "/inflEdit/53622/62842/11872"],
+                ["თვითსჯულ-ი (ქეგლი) [არსებითი სახელი]", "/inflEdit/53622/62842/11872"],
                 ["სჯულის (ქეგლი)", "/derivEdit/80/11872"],
             ]);
         });

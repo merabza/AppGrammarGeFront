@@ -192,6 +192,12 @@ export interface NounParadigm {
     npnName: string;
 }
 
+export interface NounPartOfSpeech {
+    npsId: number;
+    npsKey: string;
+    npsName: string;
+}
+
 export interface VerbParadigm {
     vpnId: number;
     vpnKey: string;

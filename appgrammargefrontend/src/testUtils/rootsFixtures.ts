@@ -45,6 +45,7 @@ function nounInflection(infId: number, infName: string, parentBranchId: number):
         infName,
         infSamples: null,
         nounParadigmId: 22,
+        nounPartOfSpeechId: 2,
         iftFileName: "Olive",
         recordStatusId: 2,
         referenceId: null,

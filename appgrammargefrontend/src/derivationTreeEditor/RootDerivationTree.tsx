@@ -34,6 +34,7 @@ import type {
   Classifier,
   DerivationType,
   InflectionType,
+  NounPartOfSpeech,
 } from "../masterData/mdTypes";
 import { ETableName } from "../masterData/tableNames";
 
@@ -86,6 +87,10 @@ const RootDerivationTree: FC = () => {
     ETableName.InflectionTypes
   ] as InflectionType[];
 
+  const nounPartsOfSpeech = mdataRepo[
+    ETableName.NounPartsOfSpeech
+  ] as NounPartOfSpeech[];
+
   const menLinkKey = "basesearch";
 
   const isValidPage = useCallback(() => {
@@ -123,6 +128,7 @@ const RootDerivationTree: FC = () => {
       ETableName.Classifiers,
       ETableName.DerivationTypes,
       ETableName.InflectionTypes,
+      ETableName.NounPartsOfSpeech,
     ],
     []
   );
@@ -162,6 +168,7 @@ const RootDerivationTree: FC = () => {
     !classifiers ||
     !derivationTypes ||
     !inflectionTypes ||
+    !nounPartsOfSpeech ||
     !curscrollTo ||
     !flatMenu
   ) {
@@ -184,6 +191,13 @@ const RootDerivationTree: FC = () => {
     if (classifierId === null) return null;
     const classifier = classifiers.find((f) => f.clfId === classifierId);
     return classifier ? `(${classifier.clfName})` : null;
+  }
+
+  function GetNounPartOfSpeechById(nounPartOfSpeechId: number) {
+    const partOfSpeech = nounPartsOfSpeech.find(
+      (f) => f.npsId === nounPartOfSpeechId
+    );
+    return partOfSpeech ? `[${partOfSpeech.npsName}]` : null;
   }
 
   function GetColorByInflectionType(inflectionTypeId: number) {
@@ -350,6 +364,7 @@ const RootDerivationTree: FC = () => {
                 {sni.infName ? sni.infName : "(---)"}{" "}
                 {sni.infSamples ? `(${sni.infSamples})` : ""}{" "}
                 {GetClassifierById(sni.classifierId)}{" "}
+                {GetNounPartOfSpeechById(sni.nounPartOfSpeechId)}{" "}
                 {sni.recordStatusId !== 2 && (
                   <StatusPart
                     recordStatusId={sni.recordStatusId}

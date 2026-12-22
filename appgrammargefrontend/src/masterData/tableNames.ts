@@ -27,6 +27,7 @@ export const ETableName = {
     NounParadigmNamesQuery: "NounParadigmNamesQuery",
     NounParadigmRows: "NounParadigmRows",
     NounParadigms: "NounParadigms",
+    NounPartsOfSpeech: "NounPartsOfSpeech",
     PersonVariabilityTypes: "PersonVariabilityTypes",
     PhoneticsChanges: "PhoneticsChanges",
     PhoneticsChangesQuery: "PhoneticsChangesQuery",

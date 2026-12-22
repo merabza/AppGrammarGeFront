@@ -120,6 +120,7 @@ export interface NounInflectionRedModel {
     infName: string | null;
     infSamples: string | null;
     nounParadigmId: number;
+    nounPartOfSpeechId: number;
     iftFileName: string;
     recordStatusId: number;
     referenceId: number | null;
