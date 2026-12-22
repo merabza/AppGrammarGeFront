@@ -28,7 +28,7 @@ the mode is `production`.
 |---|---|---|---|
 | `production` | `.env.production` | riga (app.grammar.ge) | Sso, https://sso.ltg.ge/ (since merabza/SsoLtgGe#20) |
 | `devapp` | `.env.devapp` | guria Dev | Local, "(dev)" in the app name |
-| `testapp` | `.env.testapp` | guria Test, oslo Test | Local, "(test)" in the app name |
+| `testapp` | `.env.testapp` | guria Test (testapp.grammar.ge) | Sso, https://testsso.ltg.ge/, "(test)" in the app name |
 
 All three use the relative `/api/v1`, because the host serves the SPA.
 
