@@ -376,6 +376,133 @@ describe("RootDerivationTree", () => {
             expect(screen.getByText("(nino)")).toHaveStyle({ color: "rgb(0, 0, 255)" });
         });
 
+        // two verbs, two nouns and two derivations of one base, given in the wrong order
+        function crowded(): RootFullModel {
+            const [verb] = wer.verbInflections;
+            const [noun] = sjul.nounInflections;
+            const [composition] = wer.inflectionVerbCompositions;
+            const link = (parentInflectionId: number) => [{ parentNom: 0, parentInflectionId, lastMorphemeRangeId: null }];
+            const under = (...parentBranchIds: number[]) =>
+                parentBranchIds.map((parentBranchId, baseNom) => ({
+                    baseNom,
+                    parentBranchId,
+                    phoneticsTypeId: null,
+                    phoneticsChangeId: null,
+                }));
+            return {
+                ...wer,
+                branches: [
+                    wer.branches[0],
+                    ...["წერილ", "მწერალ"].map((dbrBaseName, i) => ({
+                        ...sjul.branches[1],
+                        dbrId: 3010 + i,
+                        drtId: 55,
+                        dbrBaseName,
+                        derivationPredecessors: [
+                            { baseNom: 0, parentBranchId: 3001, phoneticsChangeId: null, phoneticsTypeId: 0 },
+                        ],
+                    })),
+                ],
+                verbInflections: [
+                    { ...verb, infId: 3101, infName: "წერს", infSamples: "წერდა", classifierId: 77 },
+                    // its second base is another branch
+                    { ...verb, infId: 3102, infName: "აწერს", inflectionPredecessors: under(3001, 9999) },
+                    { ...verb, infId: 3103, infName: "გადაწერს", inflectionPredecessors: under(3010) },
+                ],
+                nounInflections: [
+                    { ...noun, infId: 3201, infName: "წერა", infSamples: "წერის", inflectionPredecessors: under(3001) },
+                    {
+                        ...noun,
+                        infId: 3202,
+                        infName: "ნაწერი",
+                        nounPartOfSpeechId: 99,
+                        inflectionPredecessors: under(3001, 9999),
+                    },
+                ],
+                inflectionVerbCompositions: [
+                    {
+                        ...composition,
+                        ivcId: 9002,
+                        ivcName: "წერს-ხატავს",
+                        ivcSamples: "წერდა-ხატავდა",
+                        inflectionVerbCompositionPredecessors: link(3101),
+                    },
+                    {
+                        ...composition,
+                        ivcId: 9001,
+                        ivcName: "აწერს-ხატავს",
+                        inflectionVerbCompositionPredecessors: link(3101),
+                    },
+                ],
+            };
+        }
+
+        it("sorts the records of a base by name and shows their samples", () => {
+            renderTree("/root/3000", loaded(crowded()));
+
+            expect(textLinks()).toEqual([
+                ["ძირი: წერ (ქეგლი)", "/rootEdit/3000"],
+                ["აწერს (ქეგლი)", "/inflEdit/3102/3001/3000"],
+                ["წერს (წერდა)", "/inflEdit/3101/3001/3000"],
+                ["აწერს-ხატავს (ქეგლი)", "/inflVerbCompEdit/9001/3101/3001/3000"],
+                ["წერს-ხატავს (წერდა-ხატავდა) (ქეგლი)", "/inflVerbCompEdit/9002/3101/3001/3000"],
+                ["ნაწერი (ქეგლი)", "/inflEdit/3202/3001/3000"],
+                ["წერა (წერის) (ქეგლი) [არსებითი სახელი]", "/inflEdit/3201/3001/3000"],
+                ["მწერალ (ქეგლი)", "/derivEdit/3011/3000"],
+                ["წერილ (ქეგლი)", "/derivEdit/3010/3000"],
+                ["გადაწერს (ქეგლი)", "/inflEdit/3103/3010/3000"],
+            ]);
+        });
+
+        it("colors a derivation of an unknown type yellow", () => {
+            renderTree("/root/3000", loaded(crowded()));
+
+            expect(linkTo("/root/3000/3010")[0].querySelector("svg")).toHaveAttribute("color", "Yellow");
+        });
+
+        it("shows the author of every unconfirmed record and of no confirmed one", () => {
+            const unconfirmed = <T extends object>(records: T[], creator: string) =>
+                records.map((record) => ({ ...record, recordStatusId: 1, creator }));
+            const root = {
+                ...wer,
+                branches: unconfirmed(wer.branches, "root-author"),
+                verbInflections: unconfirmed(wer.verbInflections, "verb-author"),
+                nounInflections: [
+                    {
+                        ...sjul.nounInflections[0],
+                        recordStatusId: 1,
+                        creator: "noun-author",
+                        inflectionPredecessors: wer.verbInflections[0].inflectionPredecessors,
+                    },
+                ],
+                inflectionVerbCompositions: unconfirmed(wer.inflectionVerbCompositions, "composition-author"),
+            };
+            renderTree("/root/3000", loaded(root));
+
+            expect(linkTo("/rootEdit/3000")[0]).toHaveTextContent("(root-author)");
+            expect(linkTo("/inflEdit/3100/3001/3000")[0]).toHaveTextContent("(verb-author)");
+            expect(linkTo("/inflEdit/95355/3001/3000")[0]).toHaveTextContent("(noun-author)");
+            expect(linkTo("/inflVerbCompEdit/9000/3100/3001/3000")[0]).toHaveTextContent("(composition-author)");
+        });
+
+        it("does not show the author of a confirmed record", () => {
+            renderTree("/root/3000", loaded(wer));
+
+            expect(screen.queryByText("(tester)")).not.toBeInTheDocument();
+        });
+
+        it("shows dashes instead of a missing name", () => {
+            const nameless = {
+                ...sjul,
+                nounInflections: [{ ...sjul.nounInflections[0], infName: null }],
+                branches: [sjul.branches[0], { ...sjul.branches[1], dbrBaseName: null }],
+            } as unknown as RootFullModel;
+            renderTree("/root/11872", loaded(nameless));
+
+            expect(linkTo("/inflEdit/95355/84/11872")[0]).toHaveTextContent(/^\(---\)/);
+            expect(linkTo("/derivEdit/80/11872")[0]).toHaveTextContent(/^\(---\)/);
+        });
+
         it.each<[string, string[]]>([
             ["/root/11872", ["/root/11872", "/rootEdit/11872"]],
             ["/root/11872/80", ["/root/11872/80", "/derivEdit/80/11872"]],
