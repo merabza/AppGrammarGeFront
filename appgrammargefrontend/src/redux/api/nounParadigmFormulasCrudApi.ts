@@ -14,6 +14,9 @@ import type {
     NounParadigmFormulaFormData,
 } from "../../modelOverview/NounParadigmFormulaData";
 import { setNounParadigmFormulaForEdit } from "../slices/nounParadigmFormulasCrudSlice";
+import { removeNounParadigmFormula } from "../slices/modelDataSlice";
+import { clearFormulaCounts } from "../clearFormulaCounts";
+import { ETableName } from "../../masterData/tableNames";
 import type { NavigateFunction } from "react-router-dom";
 
 export const nounParadigmFormulasCrudApi = createApi({
@@ -61,6 +64,10 @@ export const nounParadigmFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setNounParadigmFormulaForEdit(data));
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.NounParadigmNamesQuery
+                    );
                     navigate(
                         `/nounParadigmFormulas/${data.nounParadigmFormula.nounParadigmId}/${data.nounParadigmFormula.nprId}`
                     );
@@ -91,6 +98,10 @@ export const nounParadigmFormulasCrudApi = createApi({
                     await queryFulfilled;
                     const nprId =
                         nounParadigmFormulaFormData.nounParadigmFormula.nprId;
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.NounParadigmNamesQuery
+                    );
                     navigate(
                         `/nounParadigmFormulas/${nounParadigmFormulaFormData.nounParadigmFormula.nounParadigmId}/${nprId}`
                     );
@@ -104,7 +115,7 @@ export const nounParadigmFormulasCrudApi = createApi({
         //////////////////////////////////////////////////////
         deleteNounParadigmFormula: builder.mutation<
             void,
-            { nprId: number; navigate: NavigateFunction }
+            { nprId: number; paradigmId: number; navigate: NavigateFunction }
         >({
             query({ nprId }) {
                 // console.log("deleteNounParadigmFormula query nprId=", nprId);
@@ -113,10 +124,19 @@ export const nounParadigmFormulasCrudApi = createApi({
                     method: "DELETE",
                 };
             },
-            async onQueryStarted({ navigate }, { dispatch, queryFulfilled }) {
+            async onQueryStarted(
+                { nprId, paradigmId, navigate },
+                { dispatch, queryFulfilled }
+            ) {
                 try {
                     await queryFulfilled;
-                    navigate("/NounParadigmsOverview");
+                    //წაშლილი ფორმულა ქეშირებული სიიდანაც უნდა წაიშალოს
+                    dispatch(removeNounParadigmFormula({ paradigmId, nprId }));
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.NounParadigmNamesQuery
+                    );
+                    navigate(`/nounParadigmFormulas/${paradigmId}`);
                 } catch (error) {
                     dispatch(
                         setAlertApiMutationError(buildErrorMessage(error))

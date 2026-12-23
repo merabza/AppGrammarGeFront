@@ -425,6 +425,10 @@ const NounParadigmFormulaEdit: FC = () => {
               if (curFormulaIdVal)
                 deleteNounParadigmFormula({
                   nprId: curFormulaIdVal,
+                  //ფორმაში პარადიგმა შეიძლება შეცვლილი იყოს, საჭიროა შენახული
+                  paradigmId:
+                    nounParadigmFormulaForEdit!.nounParadigmFormula
+                      .nounParadigmId,
                   navigate,
                 });
               clearUsedTables();

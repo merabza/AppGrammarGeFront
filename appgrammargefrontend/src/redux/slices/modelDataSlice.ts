@@ -80,6 +80,42 @@ export const modelDataSlice = createSlice({
             state.verbPersonMarkerFormulasLoading = false;
         },
         //////////////////////////////////////
+        removeNounParadigmFormula: (
+            state,
+            action: PayloadAction<{ paradigmId: number; nprId: number }>
+        ) => {
+            const { paradigmId, nprId } = action.payload;
+            if (paradigmId in state.nounParadigmFormulas)
+                state.nounParadigmFormulas[paradigmId] =
+                    state.nounParadigmFormulas[paradigmId].filter(
+                        (f) => f.nprId !== nprId
+                    );
+        },
+        //////////////////////////////////////
+        removeVerbParadigmFormula: (
+            state,
+            action: PayloadAction<{ paradigmId: number; vprId: number }>
+        ) => {
+            const { paradigmId, vprId } = action.payload;
+            if (paradigmId in state.verbParadigmFormulas)
+                state.verbParadigmFormulas[paradigmId] =
+                    state.verbParadigmFormulas[paradigmId].filter(
+                        (f) => f.vprId !== vprId
+                    );
+        },
+        //////////////////////////////////////
+        removeVerbPersonMarkerFormula: (
+            state,
+            action: PayloadAction<{ paradigmId: number; vpmprId: number }>
+        ) => {
+            const { paradigmId, vpmprId } = action.payload;
+            if (paradigmId in state.verbPersonMarkerFormulas)
+                state.verbPersonMarkerFormulas[paradigmId] =
+                    state.verbPersonMarkerFormulas[paradigmId].filter(
+                        (f) => f.vpmprId !== vpmprId
+                    );
+        },
+        //////////////////////////////////////
         setDerivationFormulas: (
             state,
             action: PayloadAction<DerivationFormula[]>
@@ -135,4 +171,7 @@ export const {
     clearVerbParadigmFormulas,
     setVerbPersonMarkerFormulas,
     clearVerbPersonMarkerFormulas,
+    removeNounParadigmFormula,
+    removeVerbParadigmFormula,
+    removeVerbPersonMarkerFormula,
 } = modelDataSlice.actions;

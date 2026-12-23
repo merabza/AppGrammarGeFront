@@ -434,6 +434,10 @@ const VerbRowParadigmFormulaEdit: FC = () => {
               if (curFormulaIdVal)
                 deleteVerbParadigmFormula({
                   vprId: curFormulaIdVal,
+                  //ფორმაში პარადიგმა შეიძლება შეცვლილი იყოს, საჭიროა შენახული
+                  paradigmId:
+                    verbParadigmFormulaForEdit!.verbParadigmFormula
+                      .verbParadigmId,
                   navigate,
                 });
               clearUsedTables();

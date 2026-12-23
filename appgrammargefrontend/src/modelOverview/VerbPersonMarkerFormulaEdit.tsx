@@ -443,6 +443,10 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
               if (curFormulaIdVal)
                 deleteVerbPersonMarkerFormula({
                   vpmprId: curFormulaIdVal,
+                  //ფორმაში პარადიგმა შეიძლება შეცვლილი იყოს, საჭიროა შენახული
+                  paradigmId:
+                    verbPersonMarkerFormulaForEdit!.verbPersonMarkerFormula
+                      .verbPersonMarkerParadigmId,
                   navigate,
                 });
               clearUsedTables();

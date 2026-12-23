@@ -14,6 +14,9 @@ import type {
     VerbParadigmFormulaFormData,
 } from "../../modelOverview/VerbParadigmFormulaData";
 import { setVerbParadigmFormulaForEdit } from "../slices/verbParadigmFormulasCrudSlice";
+import { removeVerbParadigmFormula } from "../slices/modelDataSlice";
+import { clearFormulaCounts } from "../clearFormulaCounts";
+import { ETableName } from "../../masterData/tableNames";
 import type { NavigateFunction } from "react-router-dom";
 
 export const verbParadigmFormulasCrudApi = createApi({
@@ -61,6 +64,10 @@ export const verbParadigmFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setVerbParadigmFormulaForEdit(data));
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.VerbParadigmNamesQuery
+                    );
                     navigate(
                         `/verbRowParadigmFormulas/${data.verbParadigmFormula.verbParadigmId}/${data.verbParadigmFormula.vprId}`
                     );
@@ -91,6 +98,10 @@ export const verbParadigmFormulasCrudApi = createApi({
                     await queryFulfilled;
                     const vprId =
                         verbParadigmFormulaFormData.verbParadigmFormula.vprId;
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.VerbParadigmNamesQuery
+                    );
                     navigate(
                         `/verbRowParadigmFormulas/${verbParadigmFormulaFormData.verbParadigmFormula.verbParadigmId}/${vprId}`
                     );
@@ -104,7 +115,7 @@ export const verbParadigmFormulasCrudApi = createApi({
         //////////////////////////////////////////////////////
         deleteVerbParadigmFormula: builder.mutation<
             void,
-            { vprId: number; navigate: NavigateFunction }
+            { vprId: number; paradigmId: number; navigate: NavigateFunction }
         >({
             query({ vprId }) {
                 return {
@@ -113,12 +124,18 @@ export const verbParadigmFormulasCrudApi = createApi({
                 };
             },
             async onQueryStarted(
-                { navigate },
+                { vprId, paradigmId, navigate },
                 { dispatch, queryFulfilled }
             ) {
                 try {
                     await queryFulfilled;
-                    navigate("/VerbRowParadigmsOverview");
+                    //წაშლილი ფორმულა ქეშირებული სიიდანაც უნდა წაიშალოს
+                    dispatch(removeVerbParadigmFormula({ paradigmId, vprId }));
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.VerbParadigmNamesQuery
+                    );
+                    navigate(`/verbRowParadigmFormulas/${paradigmId}`);
                 } catch (error) {
                     // dispatch(setDeleteFailureVerbParadigm(true));
                     dispatch(

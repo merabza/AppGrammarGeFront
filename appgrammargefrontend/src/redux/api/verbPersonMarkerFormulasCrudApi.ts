@@ -14,6 +14,9 @@ import type {
     VerbPersonMarkerFormulaFormData,
 } from "../../modelOverview/VerbPersonMarkerFormulaData";
 import { setVerbPersonMarkerFormulaForEdit } from "../slices/verbPersonMarkerFormulasCrudSlice";
+import { removeVerbPersonMarkerFormula } from "../slices/modelDataSlice";
+import { clearFormulaCounts } from "../clearFormulaCounts";
+import { ETableName } from "../../masterData/tableNames";
 import type { NavigateFunction } from "react-router-dom";
 
 export const verbPersonMarkerFormulasCrudApi = createApi({
@@ -61,6 +64,10 @@ export const verbPersonMarkerFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setVerbPersonMarkerFormulaForEdit(data));
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.VerbPersonMarkerParadigmNamesQuery
+                    );
                     navigate(
                         `/verbPersonMarkerFormulas/${data.verbPersonMarkerFormula.verbPersonMarkerParadigmId}/${data.verbPersonMarkerFormula.vpmprId}`
                     );
@@ -92,6 +99,10 @@ export const verbPersonMarkerFormulasCrudApi = createApi({
                     const vpmprId =
                         verbPersonMarkerFormulaFormData.verbPersonMarkerFormula
                             .vpmprId;
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.VerbPersonMarkerParadigmNamesQuery
+                    );
                     navigate(
                         `/verbPersonMarkerFormulas/${verbPersonMarkerFormulaFormData.verbPersonMarkerFormula.verbPersonMarkerParadigmId}/${vpmprId}`
                     );
@@ -105,7 +116,7 @@ export const verbPersonMarkerFormulasCrudApi = createApi({
         //////////////////////////////////////////////////////
         deleteVerbPersonMarkerFormula: builder.mutation<
             void,
-            { vpmprId: number; navigate: NavigateFunction }
+            { vpmprId: number; paradigmId: number; navigate: NavigateFunction }
         >({
             query({ vpmprId }) {
                 return {
@@ -113,10 +124,19 @@ export const verbPersonMarkerFormulasCrudApi = createApi({
                     method: "DELETE",
                 };
             },
-            async onQueryStarted({ navigate }, { dispatch, queryFulfilled }) {
+            async onQueryStarted(
+                { vpmprId, paradigmId, navigate },
+                { dispatch, queryFulfilled }
+            ) {
                 try {
                     await queryFulfilled;
-                    navigate("/VerbPersonMarkersOverview");
+                    //წაშლილი ფორმულა ქეშირებული სიიდანაც უნდა წაიშალოს
+                    dispatch(removeVerbPersonMarkerFormula({ paradigmId, vpmprId }));
+                    clearFormulaCounts(
+                        dispatch,
+                        ETableName.VerbPersonMarkerParadigmNamesQuery
+                    );
+                    navigate(`/verbPersonMarkerFormulas/${paradigmId}`);
                 } catch (error) {
                     // dispatch(setDeleteFailureVerbPersonMarker(true));
                     dispatch(

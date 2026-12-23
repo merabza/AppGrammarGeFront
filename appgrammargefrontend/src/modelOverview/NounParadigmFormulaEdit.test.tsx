@@ -1,6 +1,6 @@
 //NounParadigmFormulaEdit.test.tsx
 
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
     updateNounParadigmFormula: vi.fn(),
     deleteNounParadigmFormula: vi.fn(),
     // what the hooks report; every test starts with all of it false
-    status: { loadingFormula: false, deleteFailure: false },
+    status: { loadingFormula: false, deleteFailure: false, creating: false, updating: false },
 }));
 
 vi.mock("../appcarcass/masterdata/masterDataHooks/useCheckLoadMdTables", () => ({
@@ -39,8 +39,8 @@ vi.mock("../redux/api/nounParadigmFormulasCrudApi", () => ({
         mocks.getOneNounParadigmFormulaById,
         { isLoading: mocks.status.loadingFormula },
     ],
-    useCreateNounParadigmFormulaMutation: () => [mocks.createNounParadigmFormula, { isLoading: false }],
-    useUpdateNounParadigmFormulaMutation: () => [mocks.updateNounParadigmFormula, { isLoading: false }],
+    useCreateNounParadigmFormulaMutation: () => [mocks.createNounParadigmFormula, { isLoading: mocks.status.creating }],
+    useUpdateNounParadigmFormulaMutation: () => [mocks.updateNounParadigmFormula, { isLoading: mocks.status.updating }],
     useDeleteNounParadigmFormulaMutation: () => [
         mocks.deleteNounParadigmFormula,
         { isLoading: false, isError: mocks.status.deleteFailure },
@@ -158,7 +158,7 @@ function expectFilledWithFormula7() {
 describe("NounParadigmFormulaEdit", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        Object.assign(mocks.status, { loadingFormula: false, deleteFailure: false });
+        Object.assign(mocks.status, { loadingFormula: false, deleteFailure: false, creating: false, updating: false });
     });
 
     describe("loading", () => {
@@ -420,7 +420,7 @@ describe("NounParadigmFormulaEdit", () => {
             ).toBeInTheDocument();
             await user.click(within(dialog).getByRole("button", { name: "დიახ" }));
 
-            expect(mocks.deleteNounParadigmFormula).toHaveBeenCalledWith({ nprId: 7, navigate: expect.any(Function) });
+            expect(mocks.deleteNounParadigmFormula).toHaveBeenCalledWith({ nprId: 7, paradigmId: 3, navigate: expect.any(Function) });
             expect(mocks.clearTables).toHaveBeenCalledWith(["NounParadigmRows"], tableNamesForLoad);
             expect(dispatch).toHaveBeenCalledWith(clearNounParadigmFormulas([3]));
         });
@@ -474,6 +474,126 @@ describe("NounParadigmFormulaEdit", () => {
             await user.click(screen.getByRole("button", { name: "შენახვა" }));
 
             expect(dispatch).toHaveBeenCalledWith(clearNounParadigmFormulas([4]));
+        });
+    });
+
+    describe("the state of the page", () => {
+        const alerts = { ApiMutation: [{ errorCode: "Old", errorMessage: "ძველი შეცდომა" }] };
+        const existing = {
+            path: "/nounParadigmFormulaEdit/7",
+            options: (options: FormulaTestStoreOptions = {}) => loaded({ nounParadigmFormulaForEdit: formula(), ...options }),
+        };
+        const saveButton = () => screen.getByRole("button", { name: "შენახვა" });
+        const formOf = (button: HTMLElement) => button.closest("form")!;
+
+        // the tables are loaded again, which runs the filling of the form once more
+        function reloadTables(store: ReturnType<typeof renderEditor>["store"]) {
+            act(() => void store.dispatch(setWorkingOnLoad(true)));
+            act(() => void store.dispatch(setWorkingOnLoad(false)));
+        }
+
+        it("asks to choose in every combo box", () => {
+            renderEditor("/nounParadigmFormulaEdit", loaded());
+
+            expect(optionsOf(paradigmSelect())[0]).toEqual(["0", "აირჩიეთ პარადიგმა"]);
+            expect(optionsOf(screen.getByLabelText("ბრუნვა"))[0]).toEqual(["0", "აირჩიეთ ბრუნვა"]);
+            expect(optionsOf(screen.getByLabelText("რიცხვი"))[0]).toEqual(["0", "აირჩიეთ რიცხვი"]);
+        });
+
+        it("shows only the error when loading failed", () => {
+            renderEditor(
+                existing.path,
+                existing.options({ alerts: { ApiLoad: [{ errorCode: "Failed", errorMessage: "ვერ ჩაიტვირთა" }] } })
+            );
+
+            expect(screen.getByText("ვერ ჩაიტვირთა")).toBeInTheDocument();
+            expect(screen.queryByLabelText("პარადიგმა")).not.toBeInTheDocument();
+        });
+
+        it("waits while one of the tables is loading", () => {
+            renderEditor(existing.path, existing.options({ mdWorkingOnLoadingTables: { MorphemesQuery: true } }));
+
+            expect(screen.queryByLabelText("პარადიგმა")).not.toBeInTheDocument();
+        });
+
+        it("takes the rights of its own table", () => {
+            const noRights = { create: false, update: false, delete: false };
+            renderEditor(
+                existing.path,
+                existing.options({ dataTypes: [dataType("Other", noRights), dataType("NounParadigms")] })
+            );
+
+            expect(saveButton()).toBeInTheDocument();
+        });
+
+        it.each([existing.path, "/nounParadigmFormulaEdit"])("keeps what was entered at %s when the tables are reloaded", async (path) => {
+            const { store } = renderEditor(path, existing.options());
+            await userEvent.setup().selectOptions(paradigmSelect(), "4");
+
+            reloadTables(store);
+
+            expect(paradigmSelect()).toHaveValue("4");
+        });
+
+        it("does not let the browser submit the form", () => {
+            renderEditor(existing.path, existing.options());
+
+            // false: the default action was prevented
+            expect(fireEvent.submit(formOf(saveButton()))).toBe(false);
+        });
+
+        it("does not save a form with errors", () => {
+            renderEditor("/nounParadigmFormulaEdit", loaded());
+
+            fireEvent.submit(formOf(screen.getByRole("button", { name: "შექმნა" })));
+
+            expect(mocks.createNounParadigmFormula).not.toHaveBeenCalled();
+        });
+
+        it.each(["შენახვა", "უარი"])("clears the old errors on '%s'", async (name) => {
+            const { store } = renderEditor(existing.path, existing.options({ alerts }));
+
+            await userEvent.setup().click(screen.getByRole("button", { name }));
+
+            expect(store.getState().alertState.alert).toEqual({});
+        });
+
+        it("shows no progress while nothing is being saved", () => {
+            renderEditor(existing.path, existing.options());
+
+            expect(within(saveButton()).queryByRole("status", { hidden: true })).not.toBeInTheDocument();
+        });
+
+        it.each(["creating", "updating"] as const)("shows the progress while %s", (action) => {
+            mocks.status[action] = true;
+            renderEditor(existing.path, existing.options());
+
+            expect(within(saveButton()).getByRole("status", { hidden: true })).toBeInTheDocument();
+        });
+
+        it("asks about a formula without a name with an empty name", async () => {
+            const nameless = formula();
+            nameless.nounParadigmFormula.nprSample = "";
+            const user = userEvent.setup();
+            renderEditor(existing.path, loaded({ nounParadigmFormulaForEdit: nameless }));
+
+            await user.click(screen.getByRole("button", { name: /წაშლა/ }));
+
+            expect(within(await screen.findByRole("dialog")).getByText(/ ""$/)).toBeInTheDocument();
+        });
+
+        it("shows the order number from 1 and keeps it from 0", async () => {
+            const user = userEvent.setup();
+            renderEditor(existing.path, existing.options());
+
+            fireEvent.change(screen.getByLabelText("რიგითი ნომერი"), { target: { value: "5" } });
+            expect(screen.getByLabelText("რიგითი ნომერი")).toHaveValue(5);
+            await user.click(screen.getByRole("button", { name: "შენახვა" }));
+
+            expect(mocks.updateNounParadigmFormula).toHaveBeenCalledWith({
+                nounParadigmFormulaFormData: formula(7, { nprOrderInParadigm: 4 }, [1001, 1012]),
+                navigate: expect.any(Function),
+            });
         });
     });
 });
