@@ -6,7 +6,7 @@ import type { NavigateFunction } from "react-router-dom";
 
 export interface MorphemeEditFormData
     extends yup.InferType<typeof morphemeEditFormDataSchema> {
-    morpheme: Morpheme;
+    morpheme: Morpheme & { morphemeRangeNameId: number | null };
     phoneticsChangesLength: number;
     phoneticsOptionMorphemeIds: number[];
     morphemeOccasionPhoneticsChangeIds: number[];
@@ -37,6 +37,13 @@ export const morphemeEditFormDataSchema = yup.object().shape({
             .required("მორფემა შევსებული უნდა იყოს")
             .default(""),
         phoneticsTypeId: yup
+            .number()
+            .nullable()
+            .transform((v, o) => (o === null ? 0 : v))
+            .integer()
+            .min(0)
+            .default(0),
+        morphemeRangeNameId: yup
             .number()
             .nullable()
             .transform((v, o) => (o === null ? 0 : v))

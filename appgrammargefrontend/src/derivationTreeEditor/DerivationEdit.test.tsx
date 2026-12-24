@@ -25,6 +25,7 @@ import { clearForConfirmRootsPagesMemo, clearMemo } from "../redux/slices/rootsS
 import { createTestStore, type TestStore, type TestStoreOptions } from "../testUtils/testStore";
 import type BasesAndFreeMorphemes from "./BasesAndFreeMorphemes";
 import type { BaseLinkElement } from "./BaseLink";
+import { morphemeRangeTables } from "../testUtils/morphemeRangeTables";
 import DerivationEdit from "./DerivationEdit";
 import type { DerivationBranchData } from "./TypesAndSchemas/DerivationBranchDataTypeAndSchema";
 
@@ -158,6 +159,7 @@ function range(
     return {
         mrId,
         mrKey: `range${mrId}`,
+        morphemeRangeNameId: mrId,
         mrName: `რანგი ${mrId}`,
         morphemeGroupId,
         mrPosition,
@@ -242,7 +244,7 @@ const lookups = {
 const tables = {
     DerivationTypes: derivationTypes,
     MorphemeGroups: morphemeGroups,
-    MorphemeRanges: morphemeRanges,
+    ...morphemeRangeTables(morphemeRanges),
     MorphemeRangesByDerivationTypes: rangesByDerivationTypes,
     MorphemesQuery: morphemes,
     PhoneticsChangesQuery: phoneticsChanges,
@@ -252,6 +254,7 @@ const tableNamesForLoad = [
     "DerivationTypes",
     "MorphemeGroups",
     "MorphemeRanges",
+    "MorphemeRangeNames",
     "MorphemeRangesByDerivationTypes",
     "MorphemesQuery",
     "PhoneticsChangesQuery",

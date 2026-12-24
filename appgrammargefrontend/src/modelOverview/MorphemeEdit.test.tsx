@@ -21,6 +21,7 @@ import type {
     PhoneticsType,
 } from "../masterData/mdTypes";
 import modelEditorMorphemesCrudReducer, { setMorphemeForEdit } from "../redux/slices/modelEditorMorphemesCrudSlice";
+import { morphemeRangeTables } from "../testUtils/morphemeRangeTables";
 import MorphemeEdit from "./MorphemeEdit";
 import type { MorphemeEditFormData } from "./MorphemeEditFormData";
 
@@ -70,6 +71,7 @@ function range(mrId: number): MorphemeRange {
     return {
         mrId,
         mrKey: `range${mrId}`,
+        morphemeRangeNameId: mrId,
         mrName: `რანგი ${mrId}`,
         morphemeGroupId: 1,
         mrPosition: mrId,
@@ -119,7 +121,7 @@ const phoneticsOptions: PhoneticsOption[] = [
 
 const tables = {
     PhoneticsTypes: phoneticsTypes,
-    MorphemeRanges: morphemeRanges,
+    ...morphemeRangeTables(morphemeRanges),
     MorphemesQuery: morphemesQuery,
     PhoneticsChanges: phoneticsChanges,
     PhoneticsChangesQuery: phoneticsChangesQuery,
@@ -129,6 +131,7 @@ const tables = {
 const tableNamesForLoad = [
     "PhoneticsTypes",
     "MorphemeRanges",
+    "MorphemeRangeNames",
     "MorphemesQuery",
     "PhoneticsChanges",
     "PhoneticsChangesQuery",
@@ -153,7 +156,7 @@ const dataType: DataTypeFfModel = {
 // morpheme 112 of phonetics type 36, with its two phonetic variants
 function morpheme112(): MorphemeEditFormData {
     return {
-        morpheme: { mrpId: 112, morphemeRangeId: 11, mrpNom: 1, mrpName: "სი", mrpMorpheme: "სი", phoneticsTypeId: 36 },
+        morpheme: { mrpId: 112, morphemeRangeId: 11, mrpNom: 1, mrpName: "სი", mrpMorpheme: "სი", phoneticsTypeId: 36, morphemeRangeNameId: 12 },
         phoneticsChangesLength: 2,
         phoneticsOptionMorphemeIds: [113, 111],
         morphemeOccasionPhoneticsChangeIds: [1],
@@ -163,7 +166,7 @@ function morpheme112(): MorphemeEditFormData {
 // morpheme 120 without a phonetics type
 function morpheme120(): MorphemeEditFormData {
     return {
-        morpheme: { mrpId: 120, morphemeRangeId: 12, mrpNom: 1, mrpName: "ელ", mrpMorpheme: "ელ", phoneticsTypeId: null },
+        morpheme: { mrpId: 120, morphemeRangeId: 12, mrpNom: 1, mrpName: "ელ", mrpMorpheme: "ელ", phoneticsTypeId: null, morphemeRangeNameId: null },
         phoneticsChangesLength: 0,
         phoneticsOptionMorphemeIds: [],
         morphemeOccasionPhoneticsChangeIds: [],
@@ -232,6 +235,7 @@ function renderEditor(path: string, options: StoreOptions = {}) {
 
 const rangeSelect = () => screen.getByLabelText("რანგი");
 const morphemeInput = () => screen.getByLabelText("მორფემა");
+const nameSelect = () => screen.getByLabelText("საკუთარი სახელი");
 const typeSelect = () => screen.getByLabelText("ფონეტიკური ტიპი");
 const variantSelects = () => screen.queryAllByLabelText(/^ვარიანტი /);
 
@@ -313,6 +317,17 @@ describe("MorphemeEdit", () => {
             ]);
         });
 
+        it("offers the name of the range or one of the range names as the own name", () => {
+            renderEditor("/morphemeEdit");
+
+            expect(nameSelect()).toHaveValue("0");
+            expect(optionsOf(nameSelect())).toEqual([
+                ["0", "რანგის სახელი"],
+                ["11", "რანგი 11"],
+                ["12", "რანგი 12"],
+            ]);
+        });
+
         it("creates the morpheme with the chosen range and text", async () => {
             const user = userEvent.setup();
             renderEditor("/morphemeEdit");
@@ -323,7 +338,7 @@ describe("MorphemeEdit", () => {
 
             expect(mocks.createMorpheme).toHaveBeenCalledWith({
                 morphemeEditFormData: {
-                    morpheme: { mrpId: 0, morphemeRangeId: 12, mrpNom: 0, mrpMorpheme: "ობ", phoneticsTypeId: null },
+                    morpheme: { mrpId: 0, morphemeRangeId: 12, mrpNom: 0, mrpMorpheme: "ობ", phoneticsTypeId: null, morphemeRangeNameId: null },
                     phoneticsChangesLength: 0,
                     phoneticsOptionMorphemeIds: [],
                     morphemeOccasionPhoneticsChangeIds: [],
@@ -445,6 +460,26 @@ describe("MorphemeEdit", () => {
             });
             expect(mocks.createMorpheme).not.toHaveBeenCalled();
             expect(mocks.clearTables).toHaveBeenCalledWith(tableNamesForClear, tableNamesForLoad);
+        });
+
+        it.each([
+            ["another own name", "11", 11],
+            ["the name of its range again", "0", null],
+        ])("saves the morpheme with %s", async (_, option, morphemeRangeNameId) => {
+            const user = userEvent.setup();
+            renderEditor("/morphemeEdit/112", { forEdit: morpheme112() });
+            expect(nameSelect()).toHaveValue("12");
+
+            await user.selectOptions(nameSelect(), option);
+            await user.click(screen.getByRole("button", { name: "შენახვა" }));
+
+            expect(mocks.updateMorpheme).toHaveBeenCalledWith({
+                morphemeEditFormData: {
+                    ...morpheme112(),
+                    morpheme: { ...morpheme112().morpheme, morphemeRangeNameId },
+                },
+                navigate: expect.any(Function),
+            });
         });
 
         it("saves a morpheme without a phonetics type with no type", async () => {

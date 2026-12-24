@@ -7,7 +7,6 @@ import type {
   InflectionBlock,
   InflectionType,
   Morpheme,
-  MorphemeRange,
   MorphemeRangeByInflectionBlock,
   VerbNumber,
   VerbPerson,
@@ -50,6 +49,7 @@ import OneSaveCancelButtons from "../appcarcass/editorParts/OneSaveCancelButtons
 import OneErrorRow from "../appcarcass/editorParts/OneErrorRow";
 import { useClearTablesFromRepo } from "../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const VerbPersonMarkerFormulaEdit: FC = () => {
   const dispatch = useAppDispatch();
@@ -58,9 +58,7 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
   const { mdataRepo, mdWorkingOnLoad, mdWorkingOnLoadingTables } =
     useAppSelector((state) => state.masterDataState);
 
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const morphemesQuery = mdataRepo[ETableName.MorphemesQuery] as Morpheme[];
   const inflectionBlocks = mdataRepo[
     ETableName.InflectionBlocks
@@ -127,6 +125,7 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
   const tableNamesForLoad = useMemo(
     () => [
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemesQuery,
       ETableName.InflectionBlocks,
       ETableName.InflectionTypes,

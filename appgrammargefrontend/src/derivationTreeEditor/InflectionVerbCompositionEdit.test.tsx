@@ -86,7 +86,7 @@ const classifiers = [{ clfId: 14, clfKey: "kegli", clfName: "ქეგლი" }]
 function renderEditor(path: string, user: TestStoreOptions["user"] = { userName: "tester" }) {
     const store = createTestStore({
         user,
-        tables: { MorphemeRanges: [], Classifiers: classifiers },
+        tables: { MorphemeRanges: [], MorphemeRangeNames: [], Classifiers: classifiers },
         inflectionVerbCompositionForEdit: composition,
     });
     render(

@@ -7,7 +7,6 @@ import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
 import type {
   Morpheme,
   MorphemeGroup,
-  MorphemeRange,
   PhoneticsType,
 } from "../masterData/mdTypes";
 import { useCheckLoadMdTables } from "../appcarcass/masterdata/masterDataHooks/useCheckLoadMdTables";
@@ -20,6 +19,7 @@ import type { DataTypeFfModel } from "../appcarcass/redux/types/dataTypesTypes";
 import { saveReturnPageName } from "../appcarcass/redux/slices/masterdataSlice";
 import { useAlert } from "../appcarcass/hooks/useAlert";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const MorphemesOverview: FC = () => {
   const dispatch = useAppDispatch();
@@ -30,9 +30,7 @@ const MorphemesOverview: FC = () => {
   const morphemeGroups = mdataRepo[
     ETableName.MorphemeGroups
   ] as MorphemeGroup[];
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const morphemes = mdataRepo[ETableName.Morphemes] as Morpheme[];
   const phoneticsTypes = mdataRepo[
     ETableName.PhoneticsTypes
@@ -50,6 +48,7 @@ const MorphemesOverview: FC = () => {
     () => [
       ETableName.MorphemeGroups,
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.Morphemes,
       ETableName.PhoneticsTypes,
     ],

@@ -7,7 +7,7 @@ import { Form, Row, Col } from "react-bootstrap";
 import Paradigm from "./Paradigm";
 import StatusConfirmRejectPart from "./StatusConfirmRejectPart";
 import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
-import type { MorphemeRange, classifierModel } from "../masterData/mdTypes";
+import type { classifierModel } from "../masterData/mdTypes";
 import { useCheckLoadMdTables } from "../appcarcass/masterdata/masterDataHooks/useCheckLoadMdTables";
 import {
     type InflectionVerbCompositionData,
@@ -44,6 +44,7 @@ import AlertMessages from "../appcarcass/common/AlertMessages";
 import { useForman } from "../appcarcass/hooks/useForman";
 import { isAllowEditAndDelete } from "./dteFunctions";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const InflectionVerbCompositionEdit: FC = () => {
     const navigate = useNavigate();
@@ -86,9 +87,7 @@ const InflectionVerbCompositionEdit: FC = () => {
     const { rootLoading } = useAppSelector((state) => state.rootsState);
 
     //const pronouns = mdRepo.pronouns as Pronoun[];
-    const morphemeRanges = mdataRepo[
-        ETableName.MorphemeRanges
-    ] as MorphemeRange[];
+    const morphemeRanges = useMorphemeRanges();
     const classifiers = mdataRepo[ETableName.Classifiers] as classifierModel[];
 
     //console.log("InflectionVerbCompositionEdit props=", props);
@@ -102,6 +101,7 @@ const InflectionVerbCompositionEdit: FC = () => {
         () => [
             ETableName.Pronouns,
             ETableName.MorphemeRanges,
+            ETableName.MorphemeRangeNames,
             ETableName.Classifiers,
         ],
         []

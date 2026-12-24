@@ -67,6 +67,7 @@ import { isAllowEditAndDelete } from "./dteFunctions";
 import type { ILookup } from "../appcarcass/redux/types/masterdataTypes";
 import { useCheckLoadLookupTables } from "../appcarcass/masterdata/masterDataHooks/useCheckLoadLookupTables";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const InflectionEdit: FC = () => {
   const navigate = useNavigate();
@@ -88,9 +89,7 @@ const InflectionEdit: FC = () => {
 
   const { rootLoading } = useAppSelector((state) => state.rootsState);
 
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const classifiers = mdataRepo[ETableName.Classifiers] as classifierModel[];
   const morphemeGroups = mdataRepo[
     ETableName.MorphemeGroups
@@ -157,6 +156,7 @@ const InflectionEdit: FC = () => {
       ETableName.Classifiers,
       ETableName.MorphemeGroups,
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemesQuery,
       ETableName.InflectionTypes,
       ETableName.InflectionBlocks,

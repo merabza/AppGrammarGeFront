@@ -20,6 +20,7 @@ import type {
 import derivationFormulasCrudReducer, {
     setDerivationFormulaForEdit,
 } from "../redux/slices/derivationFormulasCrudSlice";
+import { morphemeRangeTables } from "../testUtils/morphemeRangeTables";
 import DerivationFormulaEdit from "./DerivationFormulaEdit";
 import type { DerivationFormulaFormData } from "./DerivationFormulaFormData";
 
@@ -75,6 +76,7 @@ function range(
     return {
         mrId,
         mrKey: `range${mrId}`,
+        morphemeRangeNameId: mrId,
         mrName: `რანგი ${mrId}`,
         morphemeGroupId,
         mrPosition,
@@ -123,7 +125,7 @@ const phoneticsTypes: PhoneticsType[] = [
 ];
 
 const tables = {
-    MorphemeRanges: morphemeRanges,
+    ...morphemeRangeTables(morphemeRanges),
     MorphemesQuery: morphemes,
     DerivationTypes: derivationTypes,
     PhoneticsTypes: phoneticsTypes,
@@ -132,6 +134,7 @@ const tables = {
 
 const tableNamesForLoad = [
     "MorphemeRanges",
+    "MorphemeRangeNames",
     "MorphemesQuery",
     "DerivationTypes",
     "PhoneticsTypes",

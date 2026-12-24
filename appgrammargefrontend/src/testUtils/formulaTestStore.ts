@@ -23,6 +23,7 @@ import modelDataReducer from "../redux/slices/modelDataSlice";
 import nounParadigmFormulasCrudReducer from "../redux/slices/nounParadigmFormulasCrudSlice";
 import verbParadigmFormulasCrudReducer from "../redux/slices/verbParadigmFormulasCrudSlice";
 import verbPersonMarkerFormulasCrudReducer from "../redux/slices/verbPersonMarkerFormulasCrudSlice";
+import { morphemeRangeTables } from "./morphemeRangeTables";
 
 // The part of the application store that the paradigm formula pages use in tests.
 // The slices are registered here as well as in src/redux/store.ts.
@@ -148,6 +149,7 @@ export function range(mrId: number, morphemeGroupId: number, mrPosition: number,
     return {
         mrId,
         mrKey: `range${mrId}`,
+        morphemeRangeNameId: mrId,
         mrName,
         morphemeGroupId,
         mrPosition,
@@ -211,7 +213,7 @@ export const morphemesQuery: Morpheme[] = [
 ];
 
 export const inflectionTables = {
-    MorphemeRanges: morphemeRanges,
+    ...morphemeRangeTables(morphemeRanges),
     MorphemesQuery: morphemesQuery,
     InflectionBlocks: inflectionBlocks,
     InflectionTypes: inflectionTypes,

@@ -44,6 +44,7 @@ import {
 import { useAlert } from "../appcarcass/hooks/useAlert";
 import { clearDerivFormulas } from "../redux/slices/modelDataSlice";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const DerivationFormulaEdit: FC = () => {
   const navigate = useNavigate();
@@ -53,9 +54,7 @@ const DerivationFormulaEdit: FC = () => {
   const { mdataRepo, mdWorkingOnLoad, mdWorkingOnLoadingTables } =
     useAppSelector((state) => state.masterDataState);
 
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const morphemesQuery = mdataRepo[ETableName.MorphemesQuery] as Morpheme[];
   const derivationTypes = mdataRepo[
     ETableName.DerivationTypes
@@ -104,6 +103,7 @@ const DerivationFormulaEdit: FC = () => {
   const tableNamesForLoad = useMemo(
     () => [
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemesQuery,
       ETableName.DerivationTypes,
       ETableName.PhoneticsTypes,

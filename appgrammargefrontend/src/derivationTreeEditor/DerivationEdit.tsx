@@ -56,6 +56,7 @@ import { useCheckLoadLookupTables } from "../appcarcass/masterdata/masterDataHoo
 import type { ILookup } from "../appcarcass/redux/types/masterdataTypes";
 import MultiCombEditor from "../appcarcass/editorParts/MultiCombEditor";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const DerivationEdit: FC = () => {
   const navigate = useNavigate();
@@ -80,9 +81,7 @@ const DerivationEdit: FC = () => {
   );
 
   const morphemesQuery = mdataRepo[ETableName.MorphemesQuery] as Morpheme[];
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const derivationTypes = mdataRepo[
     ETableName.DerivationTypes
   ] as DerivationType[];
@@ -135,6 +134,7 @@ const DerivationEdit: FC = () => {
       ETableName.DerivationTypes,
       ETableName.MorphemeGroups,
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemeRangesByDerivationTypes,
       ETableName.MorphemesQuery,
       ETableName.PhoneticsChangesQuery,

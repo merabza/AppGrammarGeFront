@@ -7,7 +7,6 @@ import type {
   InflectionBlock,
   InflectionType,
   Morpheme,
-  MorphemeRange,
   MorphemeRangeByInflectionBlock,
   VerbParadigm,
   VerbRow,
@@ -50,6 +49,7 @@ import OneComboBoxControl from "../appcarcass/editorParts/OneComboBoxControl";
 import OneSaveCancelButtons from "../appcarcass/editorParts/OneSaveCancelButtons";
 import OneErrorRow from "../appcarcass/editorParts/OneErrorRow";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const VerbRowParadigmFormulaEdit: FC = () => {
   const dispatch = useAppDispatch();
@@ -58,9 +58,7 @@ const VerbRowParadigmFormulaEdit: FC = () => {
   const { mdataRepo, mdWorkingOnLoad, mdWorkingOnLoadingTables } =
     useAppSelector((state) => state.masterDataState);
 
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const morphemesQuery = mdataRepo[ETableName.MorphemesQuery] as Morpheme[];
   const inflectionBlocks = mdataRepo[
     ETableName.InflectionBlocks
@@ -125,6 +123,7 @@ const VerbRowParadigmFormulaEdit: FC = () => {
   const tableNamesForLoad = useMemo(
     () => [
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemesQuery,
       ETableName.InflectionBlocks,
       ETableName.InflectionTypes,

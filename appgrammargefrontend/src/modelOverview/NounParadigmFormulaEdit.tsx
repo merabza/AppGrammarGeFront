@@ -9,7 +9,6 @@ import type {
   InflectionBlock,
   InflectionType,
   Morpheme,
-  MorphemeRange,
   MorphemeRangeByInflectionBlock,
   NounNumber,
   NounParadigm,
@@ -51,6 +50,7 @@ import OneSaveCancelButtons from "../appcarcass/editorParts/OneSaveCancelButtons
 import OneErrorRow from "../appcarcass/editorParts/OneErrorRow";
 import { useAlert } from "../appcarcass/hooks/useAlert";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const NounParadigmFormulaEdit: FC = () => {
   const dispatch = useAppDispatch();
@@ -68,9 +68,7 @@ const NounParadigmFormulaEdit: FC = () => {
   const { mdataRepo, mdWorkingOnLoad, mdWorkingOnLoadingTables } =
     useAppSelector((state) => state.masterDataState);
 
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const morphemesQuery = mdataRepo[ETableName.MorphemesQuery] as Morpheme[];
   const inflectionBlocks = mdataRepo[
     ETableName.InflectionBlocks
@@ -117,6 +115,7 @@ const NounParadigmFormulaEdit: FC = () => {
   const tableNamesForLoad = useMemo(
     () => [
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemesQuery,
       ETableName.InflectionBlocks,
       ETableName.InflectionTypes,

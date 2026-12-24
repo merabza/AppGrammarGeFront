@@ -5,7 +5,7 @@ import { Form, Row, Col } from "react-bootstrap";
 import { useAppDispatch, useAppSelector } from "../appcarcass/redux/hooks";
 import type {
   Morpheme,
-  MorphemeRange,
+  MorphemeRangeName,
   PhoneticsType,
   PhoneticsOption,
   PhoneticsChangeModel,
@@ -42,6 +42,7 @@ import OneErrorRow from "../appcarcass/editorParts/OneErrorRow";
 import { useAlert } from "../appcarcass/hooks/useAlert";
 import MultiCombEditor from "../appcarcass/editorParts/MultiCombEditor";
 import { ETableName } from "../masterData/tableNames";
+import { useMorphemeRanges } from "../masterData/useMorphemeRanges";
 
 const MorphemeEdit: FC = () => {
   const navigate = useNavigate();
@@ -54,10 +55,11 @@ const MorphemeEdit: FC = () => {
   const phoneticsTypes = mdataRepo[
     ETableName.PhoneticsTypes
   ] as PhoneticsType[];
-  const morphemeRanges = mdataRepo[
-    ETableName.MorphemeRanges
-  ] as MorphemeRange[];
+  const morphemeRanges = useMorphemeRanges();
   const morphemesQuery = mdataRepo[ETableName.MorphemesQuery] as Morpheme[];
+  const morphemeRangeNames = mdataRepo[
+    ETableName.MorphemeRangeNames
+  ] as MorphemeRangeName[];
   const phoneticsChanges = mdataRepo[
     ETableName.PhoneticsChanges
   ] as PhoneticsChangeModel[];
@@ -106,6 +108,7 @@ const MorphemeEdit: FC = () => {
     () => [
       ETableName.PhoneticsTypes,
       ETableName.MorphemeRanges,
+      ETableName.MorphemeRangeNames,
       ETableName.MorphemesQuery,
       ETableName.PhoneticsChanges,
       ETableName.PhoneticsChangesQuery,
@@ -279,6 +282,8 @@ const MorphemeEdit: FC = () => {
     // delete currentForm.formData;
     if (currentForm.morpheme.phoneticsTypeId === 0)
       currentForm.morpheme.phoneticsTypeId = null;
+    if (!currentForm.morpheme.morphemeRangeNameId)
+      currentForm.morpheme.morphemeRangeNameId = null;
 
     if (curMrpIdVal)
       updateMorpheme({ morphemeEditFormData: currentForm, navigate });
@@ -358,6 +363,18 @@ const MorphemeEdit: FC = () => {
             value={frm.morpheme.mrpMorpheme}
             getError={getError}
             onChangeValue={changeField}
+          />
+          <OneComboBoxControl
+            controlId="morpheme.morphemeRangeNameId"
+            label="საკუთარი სახელი"
+            value={frm.morpheme.morphemeRangeNameId ?? 0}
+            dataMember={morphemeRangeNames}
+            valueMember="mrnId"
+            displayMember="mrnName"
+            getError={getError}
+            onChangeValue={changeField}
+            firstItem={{ id: 0, name: "რანგის სახელი" }}
+            firstItemIsSelectable
           />
           <OneComboBoxControl
             controlId="morpheme.phoneticsTypeId"

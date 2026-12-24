@@ -71,6 +71,7 @@ const tables = {
 
 const tableNamesForLoad = [
     "MorphemeRanges",
+    "MorphemeRangeNames",
     "MorphemesQuery",
     "InflectionBlocks",
     "InflectionTypes",

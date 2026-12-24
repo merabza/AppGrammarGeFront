@@ -35,6 +35,7 @@ import inflectionCrudReducer, {
 import rootsReducer, { clearForConfirmRootsPagesMemo, clearMemo, clearRoot } from "../redux/slices/rootsSlice";
 import type BasesAndFreeMorphemes from "./BasesAndFreeMorphemes";
 import type { BaseLinkElement } from "./BaseLink";
+import { morphemeRangeTables } from "../testUtils/morphemeRangeTables";
 import InflectionEdit from "./InflectionEdit";
 import type Paradigm from "./Paradigm";
 import type { InflectionData } from "./TypesAndSchemas/InflectionDataTypeAndSchema";
@@ -172,6 +173,7 @@ function range(
     return {
         mrId,
         mrKey: `range${mrId}`,
+        morphemeRangeNameId: mrId,
         mrName: `რანგი ${mrId}`,
         morphemeGroupId,
         mrPosition,
@@ -245,7 +247,7 @@ const lookups = { PhoneticsTypes: phoneticsTypes };
 const tables = {
     Classifiers: classifiers,
     MorphemeGroups: morphemeGroups,
-    MorphemeRanges: morphemeRanges,
+    ...morphemeRangeTables(morphemeRanges),
     MorphemesQuery: morphemes,
     InflectionTypes: inflectionTypes,
     InflectionBlocks: inflectionBlocks,

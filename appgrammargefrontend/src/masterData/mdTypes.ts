@@ -71,6 +71,8 @@ export interface MorphemeRange {
     mrBaseNom: number | null;
     morphemeGroupId: number;
     mrSelectable: boolean;
+    morphemeRangeNameId: number;
+    //ცხრილში არ არის: useMorphemeRanges ავსებს MorphemeRangeNames ცნობარიდან
     mrName: string;
     mrPosition: number;
     mrInflectionSelectable: boolean;
@@ -80,6 +82,11 @@ export interface MorphemeRange {
     maxNom: number;
 }
 
+export interface MorphemeRangeName {
+    mrnId: number;
+    mrnName: string;
+}
+
 export interface Morpheme {
     mrpId: number;
     mrpNom: number;
@@ -87,6 +94,8 @@ export interface Morpheme {
     mrpMorpheme: string;
     morphemeRangeId: number;
     phoneticsTypeId: number | null;
+    //მორფემის საკუთარი სახელი; ცარიელია, როცა რანგის სახელი აქვს. MorphemesQuery-ში ეს ველი არ არის
+    morphemeRangeNameId?: number | null;
 }
 
 export interface InflectionBlock {

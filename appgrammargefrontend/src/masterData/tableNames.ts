@@ -16,6 +16,7 @@ export const ETableName = {
     IssuePriorities: "IssuePriorities",
     IssueStatuses: "IssueStatuses",
     MorphemeGroups: "MorphemeGroups",
+    MorphemeRangeNames: "MorphemeRangeNames",
     MorphemeRanges: "MorphemeRanges",
     MorphemeRangesByDerivationTypes: "MorphemeRangesByDerivationTypes",
     MorphemeRangesByInflectionBlocks: "MorphemeRangesByInflectionBlocks",
