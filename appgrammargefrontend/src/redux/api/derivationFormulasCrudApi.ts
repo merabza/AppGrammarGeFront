@@ -12,8 +12,19 @@ import type {
     CreateUpdateDerivationFormulaData,
 } from "../../modelOverview/DerivationFormulaFormData";
 import { setDerivationFormulaForEdit } from "../slices/derivationFormulasCrudSlice";
+import { clearDerivFormulas } from "../slices/modelDataSlice";
+import { clearTablesFromRepo } from "../../appcarcass/redux/slices/masterdataSlice";
+import { ETableName } from "../../masterData/tableNames";
+import type { Dispatch } from "@reduxjs/toolkit";
 import type { NavigateFunction } from "react-router-dom";
 // import { redirect } from "react-router-dom";
+
+//სერვერის პასუხამდე გახსნილ გვერდს ფორმულების ძველი სია შეიძლება ჰქონდეს ჩატვირთული,
+//ამიტომ სია სერვერზე ცვლილების დასრულების შემდეგაც უნდა გასუფთავდეს
+function clearCachedFormulas(dispatch: Dispatch) {
+    dispatch(clearDerivFormulas());
+    dispatch(clearTablesFromRepo([ETableName.DerivationFormulasQuery]));
+}
 
 export const derivationFormulasCrudApi = createApi({
     reducerPath: "derivationFormulasCrudApi",
@@ -54,6 +65,7 @@ export const derivationFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setDerivationFormulaForEdit(data));
+                    clearCachedFormulas(dispatch);
                     navigate(
                         `/derivationFormulasOverview/df/${data.derivationFormula.dfId}`
                     );
@@ -81,6 +93,7 @@ export const derivationFormulasCrudApi = createApi({
                     await queryFulfilled;
                     const dfId =
                         derivationFormulaFormData.derivationFormula.dfId;
+                    clearCachedFormulas(dispatch);
                     navigate(`/derivationFormulasOverview/df/${dfId}`);
                 } catch (error) {
                     dispatch(
@@ -100,6 +113,7 @@ export const derivationFormulasCrudApi = createApi({
             async onQueryStarted({ navigate }, { dispatch, queryFulfilled }) {
                 try {
                     await queryFulfilled;
+                    clearCachedFormulas(dispatch);
                     navigate("/derivationFormulasOverview");
                 } catch (error) {
                     // dispatch(setDeleteFailureDerivation(true));

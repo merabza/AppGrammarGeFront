@@ -87,6 +87,8 @@ const DerivationFormulasOverview: FC = () => {
     // checkLoadMdTables,
     // checkLoadDerivFormulas,
     tableNamesForLoad,
+    //თუ ფორმულების სია გასუფთავდა, სანამ ეს გვერდი ღიაა, თავიდან უნდა ჩაიტვირთოს
+    derivationFormulas.length,
   ]);
 
   const recNameNumber = NzInt(recNameParam);
