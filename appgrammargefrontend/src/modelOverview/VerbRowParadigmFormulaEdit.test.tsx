@@ -37,7 +37,7 @@ vi.mock("../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo", () =>
 vi.mock("../redux/api/verbParadigmFormulasCrudApi", () => ({
     useLazyGetOneVerbParadigmFormulaByIdQuery: () => [
         mocks.getOneVerbParadigmFormulaById,
-        { isLoading: mocks.status.loadingFormula },
+        { isFetching: mocks.status.loadingFormula },
     ],
     useCreateVerbParadigmFormulaMutation: () => [mocks.createVerbParadigmFormula, { isLoading: mocks.status.creating }],
     useUpdateVerbParadigmFormulaMutation: () => [mocks.updateVerbParadigmFormula, { isLoading: mocks.status.updating }],
@@ -285,6 +285,23 @@ describe("VerbRowParadigmFormulaEdit", () => {
             await user.click(screen.getByRole("button", { name: "შენახვა" }));
             expect(mocks.updateVerbParadigmFormula).toHaveBeenCalledWith({
                 verbParadigmFormulaFormData: formula(7, {}, [2011]),
+                navigate: expect.any(Function),
+            });
+        });
+
+        // the formulas stored before have no sample, and the form has no field for it
+        it.each([null, ""])("saves a formula whose sample is %j", async (vprSample) => {
+            const user = userEvent.setup();
+            renderEditor(
+                "/verbRowParadigmFormulaEdit/7",
+                loaded({ verbParadigmFormulaForEdit: formula(7, { vprSample }) })
+            );
+
+            await user.selectOptions(paradigmSelect(), "6");
+            await user.click(screen.getByRole("button", { name: "შენახვა" }));
+
+            expect(mocks.updateVerbParadigmFormula).toHaveBeenCalledWith({
+                verbParadigmFormulaFormData: formula(7, { vprSample, verbParadigmId: 6 }, [2001, 2012]),
                 navigate: expect.any(Function),
             });
         });

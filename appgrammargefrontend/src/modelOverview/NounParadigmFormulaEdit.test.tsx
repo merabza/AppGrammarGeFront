@@ -37,7 +37,7 @@ vi.mock("../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo", () =>
 vi.mock("../redux/api/nounParadigmFormulasCrudApi", () => ({
     useLazyGetOneNounParadigmFormulaByIdQuery: () => [
         mocks.getOneNounParadigmFormulaById,
-        { isLoading: mocks.status.loadingFormula },
+        { isFetching: mocks.status.loadingFormula },
     ],
     useCreateNounParadigmFormulaMutation: () => [mocks.createNounParadigmFormula, { isLoading: mocks.status.creating }],
     useUpdateNounParadigmFormulaMutation: () => [mocks.updateNounParadigmFormula, { isLoading: mocks.status.updating }],

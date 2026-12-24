@@ -40,6 +40,9 @@ import VerbRowParadigmsOverview from "./VerbRowParadigmsOverview";
 // The pages, the slices and the apis are the real ones here, only the server is simulated:
 // what the pages show after a change depends on all of them together.
 
+// every test opens several real pages, the first one is close to the default 5 seconds when all the files run together
+vi.setConfig({ testTimeout: 20_000 });
+
 vi.mock("../AppParameters", () => ({
     appParameters: { appName: "test", baseUrl: "http://localhost:5022/api/v1" },
 }));
@@ -194,6 +197,7 @@ const staticTables: { [tableName: string]: unknown[] } = {
 // --- the simulated server ------------------------------------------------------------------------------------------
 
 let holdChange: Promise<void> | undefined;
+let holdLoad: Promise<void> | undefined;
 let deleteStatus: number;
 
 function startServer(kind: Kind) {
@@ -207,6 +211,13 @@ function startServer(kind: Kind) {
         Object.values(body as { [key: string]: { [field: string]: number } }).find((f) => kind.paradigmField in f)![
             kind.paradigmField
         ];
+    const formDataOf = (id: number) =>
+        Object.fromEntries(
+            Object.entries(kind.formData(id)).map(([key, value]) => [
+                key,
+                kind.paradigmField in value ? { ...value, [kind.paradigmField]: formulas.get(id) } : value,
+            ])
+        );
     return mockFetch(async ({ method, url, body }): Promise<FetchReply> => {
         const { pathname, searchParams } = new URL(url);
         const path = pathname.replace("/api/v1", "").toLowerCase();
@@ -227,15 +238,14 @@ function startServer(kind: Kind) {
         if (method === "POST" && `${path}/` === kind.crudUrl) {
             await holdChange;
             formulas.set(9, paradigmOf(body));
-            const formData = Object.entries(kind.formData(9)).map(([key, value]) => [
-                key,
-                kind.paradigmField in value ? { ...value, [kind.paradigmField]: formulas.get(9) } : value,
-            ]);
-            return { status: 200, body: Object.fromEntries(formData) };
+            return { status: 200, body: formDataOf(9) };
         }
         if (path.startsWith(kind.crudUrl)) {
             const id = Number(path.slice(kind.crudUrl.length));
-            if (method === "GET") return { status: 200, body: kind.formData(id) };
+            if (method === "GET") {
+                await holdLoad;
+                return { status: 200, body: formDataOf(id) };
+            }
             if (method === "PUT") {
                 await holdChange;
                 formulas.set(id, paradigmOf(body));
@@ -332,6 +342,7 @@ async function confirmDelete(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
     holdChange = undefined;
+    holdLoad = undefined;
     deleteStatus = 200;
     Element.prototype.scrollIntoView = vi.fn();
 });
@@ -489,5 +500,41 @@ describe.each(kinds)("saving a formula of a $title", (kind) => {
         await user.click(await linkTo(`/${kind.listPath}/3`));
         await waitFor(() => expect(heading()).toHaveTextContent("(1)"));
         expect(formulaCell(kind.texts[0])).not.toBeInTheDocument();
+    });
+});
+
+describe.each(kinds)("opening a just saved formula of a $title again", (kind) => {
+    async function moveAndReturnToList(user: ReturnType<typeof userEvent.setup>) {
+        await openEditorFromList(kind, user);
+        await user.selectOptions(await screen.findByLabelText("პარადიგმა"), "4");
+        await user.click(screen.getByRole("button", { name: "შენახვა" }));
+        await waitFor(() => expect(address()).toBe(`/${kind.listPath}/4/7`));
+    }
+
+    it("shows the saved values", async () => {
+        const user = userEvent.setup();
+        startServer(kind);
+        renderPages(kind, `/${kind.overviewPath}`);
+        await moveAndReturnToList(user);
+
+        await user.click(await linkTo(`/${kind.editPath}/7`));
+
+        await waitFor(() => expect(screen.getByLabelText("პარადიგმა")).toHaveValue("4"));
+    });
+
+    it("does not offer the old values for editing while the saved ones are loading", async () => {
+        const user = userEvent.setup();
+        startServer(kind);
+        renderPages(kind, `/${kind.overviewPath}`);
+        await moveAndReturnToList(user);
+        let finish = () => {};
+        holdLoad = new Promise((resolve) => (finish = resolve));
+
+        await user.click(await linkTo(`/${kind.editPath}/7`));
+
+        expect(address()).toBe(`/${kind.editPath}/7`);
+        expect(screen.queryByLabelText("პარადიგმა")).not.toBeInTheDocument();
+        finish();
+        expect(await screen.findByLabelText("პარადიგმა")).toHaveValue("4");
     });
 });

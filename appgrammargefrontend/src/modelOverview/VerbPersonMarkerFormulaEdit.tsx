@@ -85,7 +85,7 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
 
   const [
     getOneVerbPersonMarkerFormulaById,
-    { isLoading: loadingVerbPersonMarkerFormula },
+    { isFetching: loadingVerbPersonMarkerFormula },
   ] = useLazyGetOneVerbPersonMarkerFormulaByIdQuery();
 
   const { verbPersonMarkerFormulaForEdit } = useAppSelector(
@@ -95,8 +95,10 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
   //ჩატვირთული ფორმულების პარადიგმები, რომელთა ფორმულებიც შენახვის ან წაშლის შემდეგ უნდა გასუფთავდეს
   const paradigmIdsForClearRef = useRef<number[]>([]);
 
-  //ფორმა მიმდინარე იდენტიფიკატორისთვის უკვე მომზადდა
-  const formDataPreparedRef = useRef(false);
+  //რომელი ჩანაწერიდან მომზადდა ფორმა მიმდინარე იდენტიფიკატორისთვის
+  const formDataPreparedFromRef = useRef<VerbPersonMarkerFormulaFormData | "new" | null>(
+    null
+  );
 
   const [clearTables] = useClearTablesFromRepo();
 
@@ -264,12 +266,12 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
       loadedIdRef.current = curFormulaIdVal;
-      formDataPreparedRef.current = false;
+      formDataPreparedFromRef.current = null;
       paradigmIdsForClearRef.current = [];
       if (curFormulaIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
         getOneVerbPersonMarkerFormulaById(curFormulaIdVal);
-        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+        //ადრე ჩატვირთული ჩანაწერი შეიძლება მოძველებული იყოს, ახლის მოსვლისას ფორმა თავიდან შეივსება
       } else {
         //ახალი სარედაქტირებელი ობიექტის შექმნა
         clearToDefaults();
@@ -308,13 +310,13 @@ const VerbPersonMarkerFormulaEdit: FC = () => {
         verbPersonMarkerFormulaForEdit.verbPersonMarkerFormula
           .verbPersonMarkerParadigmId
       );
-      if (!formDataPreparedRef.current) {
-        formDataPreparedRef.current = true;
+      if (formDataPreparedFromRef.current !== verbPersonMarkerFormulaForEdit) {
+        formDataPreparedFromRef.current = verbPersonMarkerFormulaForEdit;
         prepareFormDataForEdit(verbPersonMarkerFormulaForEdit);
       }
     } else {
-      if (!formDataPreparedRef.current) {
-        formDataPreparedRef.current = true;
+      if (!formDataPreparedFromRef.current) {
+        formDataPreparedFromRef.current = "new";
         //ახალი ჩანაწერი ნაგულისხმევი მნიშვნელობებიდან მზადდება (და არა წინა ჩანაწერის frm-იდან)
         prepareFormDataForEdit(
           VerbPersonMarkerFormulaFormDataSchema.getDefault() as unknown as VerbPersonMarkerFormulaFormData

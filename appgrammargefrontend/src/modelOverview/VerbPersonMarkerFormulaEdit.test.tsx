@@ -37,7 +37,7 @@ vi.mock("../appcarcass/masterdata/masterDataHooks/useClearTablesFromRepo", () =>
 vi.mock("../redux/api/verbPersonMarkerFormulasCrudApi", () => ({
     useLazyGetOneVerbPersonMarkerFormulaByIdQuery: () => [
         mocks.getOneVerbPersonMarkerFormulaById,
-        { isLoading: mocks.status.loadingFormula },
+        { isFetching: mocks.status.loadingFormula },
     ],
     useCreateVerbPersonMarkerFormulaMutation: () => [mocks.createVerbPersonMarkerFormula, { isLoading: mocks.status.creating }],
     useUpdateVerbPersonMarkerFormulaMutation: () => [mocks.updateVerbPersonMarkerFormula, { isLoading: mocks.status.updating }],

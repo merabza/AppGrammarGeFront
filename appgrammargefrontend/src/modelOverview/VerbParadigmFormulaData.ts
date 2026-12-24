@@ -20,7 +20,7 @@ export interface VerbParadigmFormulaModel {
     verbTypeId: number;
     verbRowId: number;
     verbPersonMarkerParadigmId: number;
-    vprSample: string;
+    vprSample: string | null;
 }
 
 //5. სარედაქტირებელი ობიექტის სქემა
@@ -52,10 +52,8 @@ export const VerbParadigmFormulaFormDataSchema = yup.object().shape({
             .positive("პირის ნიშნების პარადიგმა არჩეული უნდა იყოს")
             .required("პირის ნიშნების პარადიგმა არჩეული უნდა იყოს")
             .default(0),
-        vprSample: yup
-            .string()
-            .required("ნიმუში შევსებული უნდა იყოს")
-            .default("-"),
+        //ადრე შენახულ ფორმულებს ნიმუში არ აქვს და ფორმაზეც ნიმუშის ველი არ არის
+        vprSample: yup.string().nullable().default("-"),
     }),
     morphemeIds: yup
         .array()

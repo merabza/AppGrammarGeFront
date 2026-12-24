@@ -83,7 +83,7 @@ const VerbRowParadigmFormulaEdit: FC = () => {
 
   const [
     getOneVerbParadigmFormulaById,
-    { isLoading: loadingVerbParadigmFormula },
+    { isFetching: loadingVerbParadigmFormula },
   ] = useLazyGetOneVerbParadigmFormulaByIdQuery();
 
   const { verbParadigmFormulaForEdit } = useAppSelector(
@@ -93,8 +93,10 @@ const VerbRowParadigmFormulaEdit: FC = () => {
   //ჩატვირთული ფორმულების პარადიგმები, რომელთა ფორმულებიც შენახვის ან წაშლის შემდეგ უნდა გასუფთავდეს
   const paradigmIdsForClearRef = useRef<number[]>([]);
 
-  //ფორმა მიმდინარე იდენტიფიკატორისთვის უკვე მომზადდა
-  const formDataPreparedRef = useRef(false);
+  //რომელი ჩანაწერიდან მომზადდა ფორმა მიმდინარე იდენტიფიკატორისთვის
+  const formDataPreparedFromRef = useRef<VerbParadigmFormulaFormData | "new" | null>(
+    null
+  );
 
   const [clearTables] = useClearTablesFromRepo();
 
@@ -259,12 +261,12 @@ const VerbRowParadigmFormulaEdit: FC = () => {
       //შეცვლილა
       //დავიმახსოვროთ შეცვლილი იდენტიფიკატორი
       loadedIdRef.current = curFormulaIdVal;
-      formDataPreparedRef.current = false;
+      formDataPreparedFromRef.current = null;
       paradigmIdsForClearRef.current = [];
       if (curFormulaIdVal) {
         //თუ იდენტიფიკატორი კარგია, ჩავტვირთოთ ბაზიდან ინფორმაცია
         getOneVerbParadigmFormulaById(curFormulaIdVal);
-        //თუ ეს ჩანაწერი უკვე ჩატვირთულია, ფორმა ქვემოთვე შეივსება
+        //ადრე ჩატვირთული ჩანაწერი შეიძლება მოძველებული იყოს, ახლის მოსვლისას ფორმა თავიდან შეივსება
       } else {
         //ახალი სარედაქტირებელი ობიექტის შექმნა
         clearToDefaults();
@@ -299,13 +301,13 @@ const VerbRowParadigmFormulaEdit: FC = () => {
       addForClearParadigmId(
         verbParadigmFormulaForEdit.verbParadigmFormula.verbParadigmId
       );
-      if (!formDataPreparedRef.current) {
-        formDataPreparedRef.current = true;
+      if (formDataPreparedFromRef.current !== verbParadigmFormulaForEdit) {
+        formDataPreparedFromRef.current = verbParadigmFormulaForEdit;
         prepareFormDataForEdit(verbParadigmFormulaForEdit);
       }
     } else {
-      if (!formDataPreparedRef.current) {
-        formDataPreparedRef.current = true;
+      if (!formDataPreparedFromRef.current) {
+        formDataPreparedFromRef.current = "new";
         //ახალი ჩანაწერი ნაგულისხმევი მნიშვნელობებიდან მზადდება (და არა წინა ჩანაწერის frm-იდან)
         prepareFormDataForEdit(
           VerbParadigmFormulaFormDataSchema.getDefault() as unknown as VerbParadigmFormulaFormData

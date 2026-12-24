@@ -28,6 +28,9 @@ import DerivationFormulasOverview from "./DerivationFormulasOverview";
 // The pages, the slices and the apis are the real ones here, only the server is simulated:
 // what the list shows after a change depends on all of them together.
 
+// every test opens several real pages, the first one is close to the default 5 seconds when all the files run together
+vi.setConfig({ testTimeout: 20_000 });
+
 vi.mock("../AppParameters", () => ({
     appParameters: { appName: "test", baseUrl: "http://localhost:5022/api/v1" },
 }));
