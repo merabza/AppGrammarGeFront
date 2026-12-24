@@ -88,6 +88,11 @@ describe.each(paradigmKinds)("$field", ({ field, loading, idField, set, clear, r
         expect(result[field]).toEqual({ 3: [], 4: [formula(9)] });
     });
 
+    it("drops every loaded paradigm when none is given", () => {
+        const result = reducer(stateWith({ 3: [formula(7)], 4: [] }), clear());
+        expect(result).toEqual(initial);
+    });
+
     it("resets the loading flag when clearing", () => {
         expect(reducer(stateWith({}), clear([]))[loading]).toBe(false);
     });

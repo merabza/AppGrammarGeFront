@@ -86,9 +86,12 @@ const NounParadigmFormulas: FC = () => {
         checkLoadMdTables(tableNamesForLoad);
     }, [tableNamesForLoad]);
 
+    //თუ სია გასუფთავდა, სანამ ეს გვერდი ღიაა, თავიდან უნდა ჩაიტვირთოს
+    const formulasLoaded = paradigmIdNumber in nounParadigmFormulas;
+
     useEffect(() => {
         checkLoadNounParadigmFormulas(paradigmIdNumber);
-    }, [paradigmIdNumber]);
+    }, [paradigmIdNumber, formulasLoaded]);
 
     const { formulaId: recNameParam } = useParams<string>();
 

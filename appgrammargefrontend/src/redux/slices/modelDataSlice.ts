@@ -47,8 +47,14 @@ export const modelDataSlice = createSlice({
             state.derivFormulasLoading = false;
         },
         //////////////////////////////////////
-        clearNounParadigmFormulas: (state, action: PayloadAction<number[]>) => {
+        clearNounParadigmFormulas: (state, action: PayloadAction<number[] | undefined>) => {
             const paradigmIdsForClear = action.payload;
+            //თუ პარადიგმები მითითებული არ არის, ყველა სია თავიდან ჩასატვირთია
+            if (!paradigmIdsForClear) {
+                state.nounParadigmFormulas = {};
+                state.nounParadigmFormulasLoading = false;
+                return;
+            }
             paradigmIdsForClear.forEach((paradigmId) => {
                 if (paradigmId in state.nounParadigmFormulas)
                     state.nounParadigmFormulas[paradigmId] =
@@ -57,8 +63,14 @@ export const modelDataSlice = createSlice({
             state.nounParadigmFormulasLoading = false;
         },
         //////////////////////////////////////
-        clearVerbParadigmFormulas: (state, action: PayloadAction<number[]>) => {
+        clearVerbParadigmFormulas: (state, action: PayloadAction<number[] | undefined>) => {
             const paradigmIdsForClear = action.payload;
+            //თუ პარადიგმები მითითებული არ არის, ყველა სია თავიდან ჩასატვირთია
+            if (!paradigmIdsForClear) {
+                state.verbParadigmFormulas = {};
+                state.verbParadigmFormulasLoading = false;
+                return;
+            }
             paradigmIdsForClear.forEach((paradigmId) => {
                 if (paradigmId in state.verbParadigmFormulas)
                     state.verbParadigmFormulas[paradigmId] =
@@ -69,9 +81,15 @@ export const modelDataSlice = createSlice({
         //////////////////////////////////////
         clearVerbPersonMarkerFormulas: (
             state,
-            action: PayloadAction<number[]>
+            action: PayloadAction<number[] | undefined>
         ) => {
             const paradigmIdsForClear = action.payload;
+            //თუ პარადიგმები მითითებული არ არის, ყველა სია თავიდან ჩასატვირთია
+            if (!paradigmIdsForClear) {
+                state.verbPersonMarkerFormulas = {};
+                state.verbPersonMarkerFormulasLoading = false;
+                return;
+            }
             paradigmIdsForClear.forEach((paradigmId) => {
                 if (paradigmId in state.verbPersonMarkerFormulas)
                     state.verbPersonMarkerFormulas[paradigmId] =

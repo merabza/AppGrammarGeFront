@@ -14,7 +14,10 @@ import type {
     VerbPersonMarkerFormulaFormData,
 } from "../../modelOverview/VerbPersonMarkerFormulaData";
 import { setVerbPersonMarkerFormulaForEdit } from "../slices/verbPersonMarkerFormulasCrudSlice";
-import { removeVerbPersonMarkerFormula } from "../slices/modelDataSlice";
+import {
+    clearVerbPersonMarkerFormulas,
+    removeVerbPersonMarkerFormula,
+} from "../slices/modelDataSlice";
 import { clearFormulaCounts } from "../clearFormulaCounts";
 import { ETableName } from "../../masterData/tableNames";
 import type { NavigateFunction } from "react-router-dom";
@@ -64,6 +67,8 @@ export const verbPersonMarkerFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setVerbPersonMarkerFormulaForEdit(data));
+                    //სერვერის პასუხამდე გახსნილ გვერდს ძველი სია შეიძლება ჰქონდეს ჩატვირთული
+                    dispatch(clearVerbPersonMarkerFormulas());
                     clearFormulaCounts(
                         dispatch,
                         ETableName.VerbPersonMarkerParadigmNamesQuery
@@ -99,6 +104,8 @@ export const verbPersonMarkerFormulasCrudApi = createApi({
                     const vpmprId =
                         verbPersonMarkerFormulaFormData.verbPersonMarkerFormula
                             .vpmprId;
+                    //სერვერის პასუხამდე გახსნილ გვერდს ძველი სია შეიძლება ჰქონდეს ჩატვირთული
+                    dispatch(clearVerbPersonMarkerFormulas());
                     clearFormulaCounts(
                         dispatch,
                         ETableName.VerbPersonMarkerParadigmNamesQuery

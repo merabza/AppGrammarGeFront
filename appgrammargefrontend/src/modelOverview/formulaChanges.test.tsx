@@ -193,7 +193,7 @@ const staticTables: { [tableName: string]: unknown[] } = {
 
 // --- the simulated server ------------------------------------------------------------------------------------------
 
-let holdDelete: Promise<void> | undefined;
+let holdChange: Promise<void> | undefined;
 let deleteStatus: number;
 
 function startServer(kind: Kind) {
@@ -225,18 +225,24 @@ function startServer(kind: Kind) {
         if (path.startsWith(kind.listUrl))
             return { status: 200, body: idsOf(Number(path.slice(kind.listUrl.length))).map(kind.row) };
         if (method === "POST" && `${path}/` === kind.crudUrl) {
+            await holdChange;
             formulas.set(9, paradigmOf(body));
-            return { status: 200, body: kind.formData(9) };
+            const formData = Object.entries(kind.formData(9)).map(([key, value]) => [
+                key,
+                kind.paradigmField in value ? { ...value, [kind.paradigmField]: formulas.get(9) } : value,
+            ]);
+            return { status: 200, body: Object.fromEntries(formData) };
         }
         if (path.startsWith(kind.crudUrl)) {
             const id = Number(path.slice(kind.crudUrl.length));
             if (method === "GET") return { status: 200, body: kind.formData(id) };
             if (method === "PUT") {
+                await holdChange;
                 formulas.set(id, paradigmOf(body));
                 return { status: 200 };
             }
             if (method === "DELETE") {
-                await holdDelete;
+                await holdChange;
                 if (deleteStatus === 200) formulas.delete(id);
                 return { status: deleteStatus };
             }
@@ -325,7 +331,7 @@ async function confirmDelete(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeEach(() => {
-    holdDelete = undefined;
+    holdChange = undefined;
     deleteStatus = 200;
     Element.prototype.scrollIntoView = vi.fn();
 });
@@ -368,7 +374,7 @@ describe.each(kinds)("deleting a formula of a $title", (kind) => {
     it("removes the formula from a list that was opened before the server finished", async () => {
         const user = userEvent.setup();
         let finish = () => {};
-        holdDelete = new Promise((resolve) => (finish = resolve));
+        holdChange = new Promise((resolve) => (finish = resolve));
         startServer(kind);
         renderPages(kind, `/${kind.overviewPath}`);
         await openEditorFromList(kind, user);
@@ -426,5 +432,62 @@ describe.each(kinds)("saving a formula of a $title", (kind) => {
         await user.click(await screen.findByRole("link", { name: /უკან/ }));
         expect(await linkTo(`/${kind.listPath}/3`)).toHaveTextContent("(1) (0)");
         expect(await linkTo(`/${kind.listPath}/4`)).toHaveTextContent("(1) (0)");
+    });
+
+    // the user goes to the list while the server is still saving
+    async function saveAndOpenList(user: ReturnType<typeof userEvent.setup>, button: string) {
+        let finish = () => {};
+        holdChange = new Promise((resolve) => (finish = resolve));
+        await user.click(screen.getByRole("button", { name: button }));
+        await user.click(screen.getByRole("button", { name: "უარი" }));
+        return () => finish();
+    }
+    const heading = () => screen.queryByRole("heading", { level: 4 });
+
+    it.each([
+        { paradigmId: "3", before: 2 },
+        { paradigmId: "4", before: 0 },
+    ])(
+        "adds the new formula to a list of $before that was opened before the server finished",
+        async ({ paradigmId, before }) => {
+            const user = userEvent.setup();
+            startServer(kind);
+            renderPages(kind, `/${kind.overviewPath}`);
+            await user.click(await linkTo(`/${kind.listPath}/${paradigmId}`));
+            await user.click(await linkTo(`/${kind.editPath}`));
+            for (const [label, value] of kind.choices)
+                await user.selectOptions(await screen.findByLabelText(label), value);
+            await user.selectOptions(screen.getByLabelText("პარადიგმა"), paradigmId);
+            const finish = await saveAndOpenList(user, "შექმნა");
+            await waitFor(() => expect(heading()).toHaveTextContent(`(${before})`));
+
+            finish();
+
+            await waitFor(() => expect(address()).toBe(`/${kind.listPath}/${paradigmId}/9`));
+            await waitFor(() => expect(heading()).toHaveTextContent(`(${before + 1})`));
+        }
+    );
+
+    it("moves the formula between the lists that were opened before the server finished", async () => {
+        const user = userEvent.setup();
+        startServer(kind);
+        renderPages(kind, `/${kind.overviewPath}`);
+        await openEditorFromList(kind, user);
+        await user.selectOptions(await screen.findByLabelText("პარადიგმა"), "4");
+        const finish = await saveAndOpenList(user, "შენახვა");
+        // the editor returns to the list of the chosen paradigm
+        await waitFor(() => expect(heading()).toHaveTextContent("(0)"));
+        await user.click(await screen.findByRole("link", { name: /უკან/ }));
+        await user.click(await linkTo(`/${kind.listPath}/3`));
+        await waitFor(() => expect(heading()).toHaveTextContent("(2)"));
+
+        finish();
+
+        await waitFor(() => expect(address()).toBe(`/${kind.listPath}/4/7`));
+        await waitFor(() => expect(heading()).toHaveTextContent("(1)"));
+        await user.click(await screen.findByRole("link", { name: /უკან/ }));
+        await user.click(await linkTo(`/${kind.listPath}/3`));
+        await waitFor(() => expect(heading()).toHaveTextContent("(1)"));
+        expect(formulaCell(kind.texts[0])).not.toBeInTheDocument();
     });
 });

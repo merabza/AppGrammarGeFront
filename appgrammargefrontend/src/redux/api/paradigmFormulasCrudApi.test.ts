@@ -198,23 +198,25 @@ describe.each(kinds)("crud api of the $title formulas", (kind) => {
         expect(store.getState().alertState.alert).toEqual({ ApiLoad: refused });
     });
 
-    it("creates a formula, drops the counts and goes to it in the list", async () => {
+    it("creates a formula, drops the lists and the counts and goes to it in the list", async () => {
         const { calls, store, navigate } = arrange({ status: 200, body: kind.form(9) });
 
         await run(store, kind.create(navigate));
 
         expect(calls).toMatchObject([{ method: "POST", url: kind.url, body: kind.form(0) }]);
         expect(kind.forEdit(store.getState())).toEqual(kind.form(9));
+        expect(kind.cached(store.getState())).toBeUndefined();
         expect(countsCached(store.getState())).toBe(false);
         expect(navigate.mock.calls).toEqual([[`${kind.listPath}/3/9`]]);
     });
 
-    it("updates a formula, drops the counts and goes to it in the list", async () => {
+    it("updates a formula, drops the lists and the counts and goes to it in the list", async () => {
         const { calls, store, navigate } = arrange({ status: 200 });
 
         await run(store, kind.update(navigate));
 
         expect(calls).toMatchObject([{ method: "PUT", url: `${kind.url}/7`, body: kind.form(7) }]);
+        expect(kind.cached(store.getState())).toBeUndefined();
         expect(countsCached(store.getState())).toBe(false);
         expect(navigate.mock.calls).toEqual([[`${kind.listPath}/3/7`]]);
     });

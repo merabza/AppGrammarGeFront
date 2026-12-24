@@ -92,9 +92,12 @@ const VerbRowParadigmFormulas: FC = () => {
         checkLoadMdTables(tableNamesForLoad);
     }, [tableNamesForLoad]);
 
+    //თუ სია გასუფთავდა, სანამ ეს გვერდი ღიაა, თავიდან უნდა ჩაიტვირთოს
+    const formulasLoaded = paradigmIdNumber in verbParadigmFormulas;
+
     useEffect(() => {
         checkLoadVerbParadigmFormulas(paradigmIdNumber);
-    }, [paradigmIdNumber]); //, loading, loadingFailure, drParentsLoading, drChildsLoading, drWorkingOnSave
+    }, [paradigmIdNumber, formulasLoaded]); //, loading, loadingFailure, drParentsLoading, drChildsLoading, drWorkingOnSave
 
     const { formulaId: recNameParam } = useParams<string>();
 

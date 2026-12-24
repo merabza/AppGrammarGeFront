@@ -14,7 +14,10 @@ import type {
     NounParadigmFormulaFormData,
 } from "../../modelOverview/NounParadigmFormulaData";
 import { setNounParadigmFormulaForEdit } from "../slices/nounParadigmFormulasCrudSlice";
-import { removeNounParadigmFormula } from "../slices/modelDataSlice";
+import {
+    clearNounParadigmFormulas,
+    removeNounParadigmFormula,
+} from "../slices/modelDataSlice";
 import { clearFormulaCounts } from "../clearFormulaCounts";
 import { ETableName } from "../../masterData/tableNames";
 import type { NavigateFunction } from "react-router-dom";
@@ -64,6 +67,8 @@ export const nounParadigmFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setNounParadigmFormulaForEdit(data));
+                    //სერვერის პასუხამდე გახსნილ გვერდს ძველი სია შეიძლება ჰქონდეს ჩატვირთული
+                    dispatch(clearNounParadigmFormulas());
                     clearFormulaCounts(
                         dispatch,
                         ETableName.NounParadigmNamesQuery
@@ -98,6 +103,8 @@ export const nounParadigmFormulasCrudApi = createApi({
                     await queryFulfilled;
                     const nprId =
                         nounParadigmFormulaFormData.nounParadigmFormula.nprId;
+                    //სერვერის პასუხამდე გახსნილ გვერდს ძველი სია შეიძლება ჰქონდეს ჩატვირთული
+                    dispatch(clearNounParadigmFormulas());
                     clearFormulaCounts(
                         dispatch,
                         ETableName.NounParadigmNamesQuery

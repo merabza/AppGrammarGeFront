@@ -14,7 +14,10 @@ import type {
     VerbParadigmFormulaFormData,
 } from "../../modelOverview/VerbParadigmFormulaData";
 import { setVerbParadigmFormulaForEdit } from "../slices/verbParadigmFormulasCrudSlice";
-import { removeVerbParadigmFormula } from "../slices/modelDataSlice";
+import {
+    clearVerbParadigmFormulas,
+    removeVerbParadigmFormula,
+} from "../slices/modelDataSlice";
 import { clearFormulaCounts } from "../clearFormulaCounts";
 import { ETableName } from "../../masterData/tableNames";
 import type { NavigateFunction } from "react-router-dom";
@@ -64,6 +67,8 @@ export const verbParadigmFormulasCrudApi = createApi({
                     const queryResult = await queryFulfilled;
                     const { data } = queryResult;
                     dispatch(setVerbParadigmFormulaForEdit(data));
+                    //სერვერის პასუხამდე გახსნილ გვერდს ძველი სია შეიძლება ჰქონდეს ჩატვირთული
+                    dispatch(clearVerbParadigmFormulas());
                     clearFormulaCounts(
                         dispatch,
                         ETableName.VerbParadigmNamesQuery
@@ -98,6 +103,8 @@ export const verbParadigmFormulasCrudApi = createApi({
                     await queryFulfilled;
                     const vprId =
                         verbParadigmFormulaFormData.verbParadigmFormula.vprId;
+                    //სერვერის პასუხამდე გახსნილ გვერდს ძველი სია შეიძლება ჰქონდეს ჩატვირთული
+                    dispatch(clearVerbParadigmFormulas());
                     clearFormulaCounts(
                         dispatch,
                         ETableName.VerbParadigmNamesQuery
